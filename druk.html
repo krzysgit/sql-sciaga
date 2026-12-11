@@ -449,7 +449,7 @@ exit</code></pre>
 <h3 id="p-pulapki">Pułapki</h3>
 <table>
 <tr><th>Pułapka</th><th>Co się dzieje</th><th>Poprawka</th></tr>
-<tr><td>brak aliasu przy korelacji: <code>WHERE statek = nazwa</code></td><td>Oracle szuka kolumny najpierw w tabeli <b>wewnętrznej</b>; jeśli ona też ma taką kolumnę, warunek porównuje wiersz sam ze sobą i korelacji nie ma</td><td>zawsze aliasy po obu stronach: <code>r2.statek = r.statek</code></td></tr>
+<tr><td>brak aliasu przy korelacji: <code>FROM rejs r2 WHERE r2.statek = statek</code> (miało być <code>r.statek</code>)</td><td>nazwa bez aliasu jest szukana najpierw w tabeli <b>wewnętrznej</b>: <code>statek</code> to <code>r2.statek</code>, więc warunek porównuje wiersz sam ze sobą i korelacji nie ma (bez błędu!)</td><td>zawsze aliasy po obu stronach: <code>r2.statek = r.statek</code></td></tr>
 <tr><td>ten sam alias wewnątrz i na zewnątrz (<code>rejs r</code> … <code>rejs r</code>)</td><td>wewnętrzny zasłania zewnętrzny</td><td>inne aliasy: <code>r</code> i <code>r2</code></td></tr>
 <tr><td><code>= (SELECT …)</code> zwraca kilka wierszy</td><td><code>ORA-01427</code></td><td>agregat w podzapytaniu, warunek korelacji albo <code>IN</code>/<code>EXISTS</code></td></tr>
 <tr><td><code>NOT IN (SELECT kol …)</code></td><td>NULL w <code>kol</code> → pusty wynik</td><td><code>NOT EXISTS</code></td></tr>

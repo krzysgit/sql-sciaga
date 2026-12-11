@@ -11,7 +11,7 @@
 <div class="bar1"><a class="logo" href="index.html">SQL ściąga</a>
 <div class="szukaj"><input id="q-szukaj" type="search" placeholder="Szukaj (np. 00979, remisy, CYCLE)… skrót /" autocomplete="off"><div id="q-wyniki" class="wyniki"></div></div>
 <a class="druk" href="druk.pdf">druk.pdf</a></div>
-<nav class="bar2"><a href="index.html">Start</a><a href="srodowisko.html">Środowisko</a><a href="bledy.html">Błędy</a><a href="skladnia.html">Składnia</a><a href="nulle.html">NULL-e</a><a href="wzorce.html" class="akt">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a></nav><nav class="bar3"><a href="wzorce.html" class="akt">Złączenia i agregacja</a><a href="okna.html">Funkcje okna</a></nav>
+<nav class="bar2"><a href="index.html">Start</a><a href="srodowisko.html">Środowisko</a><a href="bledy.html">Błędy</a><a href="skladnia.html">Składnia</a><a href="nulle.html">NULL-e</a><a href="wzorce.html" class="akt">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a></nav><nav class="bar3"><a href="wzorce.html" class="akt">Złączenia i agregacja</a><a href="podzapytania.html">EXISTS i podzapytania</a><a href="okna.html">Funkcje okna</a></nav>
 </header>
 <div class="uklad"><main>
 <h1>Wzorce: złączenia i agregacja</h1>
@@ -100,7 +100,7 @@
 <span class="hk">WHERE</span> poczatek = (<span class="hk">SELECT</span> <span class="hf">MAX</span>(poczatek) <span class="hk">FROM</span> rejs r2 <span class="hk">WHERE</span> r2.statek = r.statek);</code></pre>
 
 
-<div class="nawig"><a href="nulle.html"><small>← poprzednia</small>NULL-e</a><a href="okna.html" style="text-align:right"><small>następna →</small>Funkcje okna</a></div>
+<div class="nawig"><a href="nulle.html"><small>← poprzednia</small>NULL-e</a><a href="podzapytania.html" style="text-align:right"><small>następna →</small>EXISTS i podzapytania</a></div>
 </main><aside class="spis"><b>Na tej stronie</b><a href="#w-zera">„Dla każdego X” razem z tymi, które nic nie mają → LEFT JOIN + COUNT(kolumna)</a><a href="#w-max">Wszystkie z maksymalną wartością (remisy!)</a><a href="#w-fetch">Pierwsze n wierszy → FETCH FIRST n ROWS ONLY</a><a href="#w-wszystkie">„Dla wszystkich” (dzielenie relacji) → podwójne NOT EXISTS</a><a href="#w-notexists">Nie ma pary → NOT EXISTS (nie NOT IN)</a><a href="#w-case">Agregacja warunkowa (kilka liczników w jednym przejściu)</a><a href="#w-polowa">„Co najmniej połowa” bez dzielenia</a><a href="#w-bilans">Ruch w obie strony (bilans) → UNION ALL dwóch kierunków</a><a href="#w-pary">Pary bez powtórzeń / samozłączenie</a><a href="#w-ostatni">Ostatni / pierwszy wiersz w grupie</a></aside></div>
 <script src="szukaj.js"></script>
 <script src="wspolne.js"></script>

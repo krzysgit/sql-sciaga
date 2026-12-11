@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Podzapytania skorelowane: EXISTS, NOT EXISTS, licznik dla każdego wiersza — SQL ściąga</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<div class="bar1"><a class="logo" href="index.html">SQL ściąga</a>
+<div class="szukaj"><input id="q-szukaj" type="search" placeholder="Szukaj (np. 00979, remisy, CYCLE)… skrót /" autocomplete="off"><div id="q-wyniki" class="wyniki"></div></div>
+<a class="druk" href="druk.pdf">druk.pdf</a></div>
+<nav class="bar2"><a href="index.html">Start</a><a href="srodowisko.html">Środowisko</a><a href="bledy.html">Błędy</a><a href="skladnia.html">Składnia</a><a href="nulle.html">NULL-e</a><a href="wzorce.html" class="akt">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a></nav><nav class="bar3"><a href="wzorce.html">Złączenia i agregacja</a><a href="podzapytania.html" class="akt">EXISTS i podzapytania</a><a href="okna.html">Funkcje okna</a></nav>
+</header>
+<div class="uklad"><main>
+<h1>Podzapytania skorelowane: EXISTS, NOT EXISTS, licznik dla każdego wiersza</h1>
+
+<div class="box"><b>Skorelowane</b> = podzapytanie odwołuje się do kolumny z zapytania zewnętrznego (np. <code>s.nazwa</code>). Liczy się je <b>osobno dla każdego wiersza</b> zewnętrznego: „dla tego statku sprawdź / policz …”.</div>
+
+<h3 id="p-exists">EXISTS: czy istnieje choć jeden</h3>
+<pre data-t="rejsy"><code><span class="hc">-- statki, które choć raz wypłynęły z Kronos</span>
+<span class="hk">SELECT</span> s.nazwa
+<span class="hk">FROM</span> statek s
+<span class="hk">WHERE</span> <span class="hk">EXISTS</span> (<span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> rejs r
+              <span class="hk">WHERE</span> r.statek = s.nazwa          <span class="hc">-- korelacja: wiersz zewnętrzny</span>
+                <span class="hk">AND</span> r.skad = <span class="hs">'Kronos'</span>);</code></pre>
+<p class="mut">W środku EXISTS liczy się tylko to, czy są wiersze; <code>SELECT 1</code> to konwencja. W przeciwieństwie do JOIN nie powiela wierszy (nie trzeba <code>DISTINCT</code>).</p>
+
+<h3 id="p-notexists">NOT EXISTS: nie ma żadnego</h3>
+<pre data-t="rejsy"><code><span class="hc">-- porty, z których nic nie wypłynęło</span>
+<span class="hk">SELECT</span> p.nazwa
+<span class="hk">FROM</span> port p
+<span class="hk">WHERE</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (<span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> rejs r <span class="hk">WHERE</span> r.skad = p.nazwa);</code></pre>
+<pre data-t="rejsy"><code><span class="hc">-- „nie ma lepszego” = maksimum: ostatni rejs każdego statku</span>
+<span class="hk">SELECT</span> r.statek, r.numer, r.dokad
+<span class="hk">FROM</span> rejs r
+<span class="hk">WHERE</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (<span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> rejs r2
+                  <span class="hk">WHERE</span> r2.statek = r.statek <span class="hk">AND</span> r2.poczatek &gt; r.poczatek);</code></pre>
+<p class="mut">„Dla wszystkich” to dwa zagnieżdżone NOT EXISTS: zob. <a href="wzorce.html#w-wszystkie">dzielenie relacji</a>. Zamiast <code>NOT IN</code> zawsze bezpieczniej <code>NOT EXISTS</code> (NULL-e).</p>
+
+<h3 id="p-licznik">Licznik / suma dla każdego wiersza (podzapytanie w SELECT)</h3>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> s.nazwa,
+       (<span class="hk">SELECT</span> <span class="hf">COUNT</span>(*) <span class="hk">FROM</span> rejs r <span class="hk">WHERE</span> r.statek = s.nazwa) ile_rejsow,      <span class="hc">-- brak: 0</span>
+       (<span class="hk">SELECT</span> <span class="hf">SUM</span>(m.ilosc) <span class="hk">FROM</span> rejs r <span class="hk">JOIN</span> manifest m <span class="hk">ON</span> m.rejs = r.numer
+        <span class="hk">WHERE</span> r.statek = s.nazwa) masa                                         <span class="hc">-- brak: NULL</span>
+<span class="hk">FROM</span> statek s;</code></pre>
+<ul>
+<li>Każdy statek jest w wyniku (nie potrzeba LEFT JOIN ani GROUP BY), a <code>COUNT</code> z niczego daje 0. <code>SUM</code> z niczego daje NULL: <code>COALESCE((SELECT SUM …), 0)</code>.</li>
+<li>Podzapytanie w SELECT musi zwrócić <b>co najwyżej jeden wiersz i jedną kolumnę</b> (inaczej <code>ORA-01427</code>); zero wierszy daje NULL.</li>
+<li>Kilka liczników z tej samej tabeli? Lepiej jeden LEFT JOIN + GROUP BY niż kilka podzapytań (elegancja/efektywność).</li>
+</ul>
+
+<h3 id="p-where">Warunek na licznik / średnią dla każdego wiersza (podzapytanie w WHERE)</h3>
+<pre data-t="rejsy"><code><span class="hc">-- rejsy, które wiozły więcej niż 1 towar</span>
+<span class="hk">SELECT</span> r.numer
+<span class="hk">FROM</span> rejs r
+<span class="hk">WHERE</span> (<span class="hk">SELECT</span> <span class="hf">COUNT</span>(*) <span class="hk">FROM</span> manifest m <span class="hk">WHERE</span> m.rejs = r.numer) &gt; <span class="hn">1</span>;</code></pre>
+<pre data-t="rejsy"><code><span class="hc">-- rejsy dłuższe niż średni rejs tego samego statku</span>
+<span class="hk">SELECT</span> r.numer, r.statek, r.koniec - r.poczatek czas
+<span class="hk">FROM</span> rejs r
+<span class="hk">WHERE</span> r.koniec - r.poczatek &gt; (<span class="hk">SELECT</span> <span class="hf">AVG</span>(r2.koniec - r2.poczatek)
+                               <span class="hk">FROM</span> rejs r2 <span class="hk">WHERE</span> r2.statek = r.statek);</code></pre>
+<p class="mut">To samo funkcją okna (jedno przejście): <code>AVG(koniec - poczatek) OVER (PARTITION BY statek)</code> w podzapytaniu i filtr piętro wyżej, zob. <a href="okna.html">funkcje okna</a>.</p>
+
+<h3 id="p-pulapki">Pułapki</h3>
+<table>
+<tr><th>Pułapka</th><th>Co się dzieje</th><th>Poprawka</th></tr>
+<tr><td>brak aliasu przy korelacji: <code>FROM rejs r2 WHERE r2.statek = statek</code> (miało być <code>r.statek</code>)</td><td>nazwa bez aliasu jest szukana najpierw w tabeli <b>wewnętrznej</b>: <code>statek</code> to <code>r2.statek</code>, więc warunek porównuje wiersz sam ze sobą i korelacji nie ma (bez błędu!)</td><td>zawsze aliasy po obu stronach: <code>r2.statek = r.statek</code></td></tr>
+<tr><td>ten sam alias wewnątrz i na zewnątrz (<code>rejs r</code> … <code>rejs r</code>)</td><td>wewnętrzny zasłania zewnętrzny</td><td>inne aliasy: <code>r</code> i <code>r2</code></td></tr>
+<tr><td><code>= (SELECT …)</code> zwraca kilka wierszy</td><td><code>ORA-01427</code></td><td>agregat w podzapytaniu, warunek korelacji albo <code>IN</code>/<code>EXISTS</code></td></tr>
+<tr><td><code>NOT IN (SELECT kol …)</code></td><td>NULL w <code>kol</code> → pusty wynik</td><td><code>NOT EXISTS</code></td></tr>
+<tr><td>podzapytanie w pętli na dużych danych</td><td>liczy się raz na wiersz (może być wolne)</td><td>na klasówce zwykle OK; elegancko: JOIN + GROUP BY albo funkcja okna</td></tr>
+</table>
+
+
+<div class="nawig"><a href="wzorce.html"><small>← poprzednia</small>Złączenia i agregacja</a><a href="okna.html" style="text-align:right"><small>następna →</small>Funkcje okna</a></div>
+</main><aside class="spis"><b>Na tej stronie</b><a href="#p-exists">EXISTS: czy istnieje choć jeden</a><a href="#p-notexists">NOT EXISTS: nie ma żadnego</a><a href="#p-licznik">Licznik / suma dla każdego wiersza (podzapytanie w SELECT)</a><a href="#p-where">Warunek na licznik / średnią dla każdego wiersza (podzapytanie w WHERE)</a><a href="#p-pulapki">Pułapki</a></aside></div>
+<script src="szukaj.js"></script>
+<script src="wspolne.js"></script>
+</body>
+</html>

@@ -11,7 +11,7 @@
 <div class="bar1"><a class="logo" href="index.html">SQL ściąga</a>
 <div class="szukaj"><input id="q-szukaj" type="search" placeholder="Szukaj (np. 00979, remisy, CYCLE)… skrót /" autocomplete="off"><div id="q-wyniki" class="wyniki"></div></div>
 <a class="druk" href="druk.pdf">druk.pdf</a></div>
-<nav class="bar2"><a href="index.html">Start</a><a href="srodowisko.html">Środowisko</a><a href="bledy.html">Błędy</a><a href="skladnia.html">Składnia</a><a href="nulle.html">NULL-e</a><a href="wzorce.html" class="akt">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a></nav><nav class="bar3"><a href="wzorce.html">Złączenia i agregacja</a><a href="okna.html" class="akt">Funkcje okna</a></nav>
+<nav class="bar2"><a href="index.html">Start</a><a href="srodowisko.html">Środowisko</a><a href="bledy.html">Błędy</a><a href="skladnia.html">Składnia</a><a href="nulle.html">NULL-e</a><a href="wzorce.html" class="akt">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a></nav><nav class="bar3"><a href="wzorce.html">Złączenia i agregacja</a><a href="podzapytania.html">EXISTS i podzapytania</a><a href="okna.html" class="akt">Funkcje okna</a></nav>
 </header>
 <div class="uklad"><main>
 <h1>Wzorce: funkcje okna</h1>
@@ -51,7 +51,7 @@ g <span class="hk">AS</span> (<span class="hk">SELECT</span> receiver, dzien,
 <p>Dla kolejnych dni <code>dzien − numer_kolejny</code> jest stałe, więc ta różnica identyfikuje serię. Działa też dla liczb całkowitych (<code>x − ROW_NUMBER()</code>). Wymaga unikalnych wartości, stąd <code>DISTINCT</code>.</p>
 
 
-<div class="nawig"><a href="wzorce.html"><small>← poprzednia</small>Złączenia i agregacja</a><a href="rekurencja.html" style="text-align:right"><small>następna →</small>Składnia i lista kontrolna</a></div>
+<div class="nawig"><a href="podzapytania.html"><small>← poprzednia</small>EXISTS i podzapytania</a><a href="rekurencja.html" style="text-align:right"><small>następna →</small>Składnia i lista kontrolna</a></div>
 </main><aside class="spis"><b>Na tej stronie</b><a href="#w-topn">Top-N w każdej grupie</a><a href="#w-lag">Poprzedni / następny wiersz → LAG / LEAD</a><a href="#w-okno">Suma narastająca, średnia z grupy przy każdym wierszu</a><a href="#w-dni">Kolejne dni / kolejne wartości (gaps and islands)</a></aside></div>
 <script src="szukaj.js"></script>
 <script src="wspolne.js"></script>
