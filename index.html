@@ -11,15 +11,15 @@
 <div class="bar1"><a class="logo" href="index.html">SQL ściąga</a>
 <div class="szukaj"><input id="q-szukaj" type="search" placeholder="Szukaj (np. 00979, remisy, CYCLE)… skrót /" autocomplete="off"><div id="q-wyniki" class="wyniki"></div></div>
 <a class="druk" href="druk.pdf">druk.pdf</a></div>
-<nav class="bar2"><a href="index.html" class="akt">Start</a><a href="testowanie.html">Testowanie</a><a href="bledy.html">Błędy</a><a href="oracle-pg.html">Oracle ↔ PG</a><a href="nulle.html">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a><a href="piaskownica.html">Piaskownica</a></nav>
+<nav class="bar2"><a href="index.html" class="akt">Start</a><a href="srodowisko.html">Środowisko</a><a href="bledy.html">Błędy</a><a href="skladnia.html">Składnia</a><a href="nulle.html">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a></nav>
 </header>
 <div class="uklad"><main>
 <h1>SQL — ściąga na klasówkę</h1>
 
 <div class="kafle noprint">
-<a href="testowanie.html"><b>Testowanie</b><span>sqlplus w labie, DROP TABLE, SQLite</span></a>
+<a href="srodowisko.html"><b>Środowisko w labie</b><span>gdzie piszesz, jak uruchamiasz i testujesz, lab.sh, DROP</span></a>
 <a href="bledy.html"><b>Błędy</b><span>komunikaty ORA-… / PG i jak je naprawić</span></a>
-<a href="oracle-pg.html"><b>Oracle ↔ Postgres</b><span>różnice składni w jednej tabeli</span></a>
+<a href="skladnia.html"><b>Składnia Oracle 21c</b><span>FETCH, daty, napisy, dual, czego nie ma w 21c</span></a>
 <a href="nulle.html"><b>NULL-e</b><span>skąd się biorą, COALESCE, NULLIF, NOT IN, sortowanie</span></a>
 <a href="wzorce.html"><b>Wzorce: Złączenia i agregacja</b><span>zera, max z remisami, FETCH FIRST, „dla wszystkich”, NOT EXISTS</span></a>
 <a href="okna.html"><b>Wzorce: Funkcje okna</b><span>top-N w grupie, LAG/LEAD, suma narastająca, kolejne dni</span></a>
@@ -31,23 +31,22 @@
 <a href="k2023-24.html"><b>Klasówka 2023/24 rejsy</b><span>treść, wzorcówki, moje rozwiązania</span></a>
 <a href="k2024-25.html"><b>Klasówka 2024/25 firmy</b><span>treść i wzorcówki</span></a>
 <a href="k2025-26.html"><b>Klasówka 2025/26 gry</b><span>treść i wzorcówki</span></a>
-<a href="inserty.html"><b>Dane → INSERT</b><span>tabelka z treści → INSERT-y</span></a>
-<a href="piaskownica.html"><b>Piaskownica</b><span>Postgres w przeglądarce, dane z klasówek</span></a></div>
+<a href="inserty.html"><b>Dane → INSERT</b><span>tabelka z treści → INSERT-y</span></a></div>
 <h3 id="start-kroki">Pierwsze 5 minut</h3>
 <ol>
-<li><b>Wybierz bazę</b> i trzymaj się jej we wszystkich plikach. Jeśli testujesz na koncie Oracle w labie, pisz pod Oracle.</li>
-<li><b>Nagłówek każdego pliku:</b>
-<pre><code><span class="hc">-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 1</span>
-<span class="hc">-- Baza: Oracle</span></code></pre></li>
-<li><b>Załaduj dane</b> i sprawdź, że są (<a href="testowanie.html#sqlplus">sqlplus</a>: <code>@rejsy-oracle</code>, czyli nazwa pliku z danymi bez .sql, potem <code>SELECT COUNT(*) FROM tabela;</code>). Jeśli tabele już istnieją z labów, zobacz <a href="testowanie.html#drop">DROP TABLE</a>.</li>
+<li><b>Przygotuj katalog</b> (<a href="srodowisko.html#lab-przygotowanie">szczegóły</a>):
+<pre><code>wget https://krzysgit.github.io/sql-sciaga/lab.sh
+bash lab.sh "Imię Nazwisko" <span class="hn">123456</span> <span class="hn">5</span>        # <span class="hn">5</span> = liczba zadań</code></pre></li>
+<li><b>Zapisz plik z danymi</b> z Moodle'a do <code>~/klasowka</code> (np. jako <code>dane.sql</code>).</li>
+<li><b>Wejdź do sqlplus i załaduj dane:</b> <code>cd ~/klasowka</code>, <code>./ora</code>, potem <code>@dane</code> i <code>SELECT COUNT(*) FROM tabela;</code>.</li>
 <li><b>Przeczytaj schemat:</b> klucze, <code>NOT NULL</code>, które kolumny mogą być NULL. Wypisz sobie, czego nie gwarantuje (np. rejs bez manifestu, gracz bez wyzwań).</li>
-<li><b>Jeden plik = jedno zapytanie</b>, zakończone <code>;</code>. Bez pustych linii w środku zapytania (sqlplus je ucina), bez <code>DROP</code>/<code>CREATE</code> w oddawanym pliku.</li>
+<li><b>Jeden plik = jedno zapytanie</b>, zakończone <code>;</code>, z nagłówkiem (imię, indeks, grupa, nr zadania, <code>-- Baza: Oracle</code>). Bez <code>DROP</code>/<code>CREATE</code> w oddawanym pliku.</li>
 </ol>
-<div class="box bad"><b>W labie (konto <code>students</code>) jest Oracle 21c.</b> Działa: <code>FETCH FIRST … ROWS ONLY / WITH TIES</code>, rekurencyjne <code>WITH</code> + <code>CYCLE</code>, <code>CONNECT BY</code>, funkcje okna. <b>Nie działa</b> (to jest dopiero w 23): <code>SELECT 1</code> bez <code>FROM dual</code>, <code>DROP TABLE IF EXISTS</code>, <code>GROUP BY</code> po aliasie z SELECT, kilka krotek w jednym <code>VALUES</code>, typ <code>BOOLEAN</code>. <code>AS</code> przy aliasie tabeli i <code>LIMIT</code> dają <code>ORA-00933</code>.</div>
+<div class="box bad"><b>W labie jest Oracle 21c.</b> Działa: <code>FETCH FIRST … ROWS ONLY / WITH TIES</code>, rekurencyjne <code>WITH</code> + <code>CYCLE</code>, <code>CONNECT BY</code>, funkcje okna. <b>Nie działa</b> (to jest dopiero w 23): <code>SELECT 1</code> bez <code>FROM dual</code>, <code>DROP TABLE IF EXISTS</code>, <code>GROUP BY</code> po aliasie z SELECT, kilka krotek w jednym <code>VALUES</code>, typ <code>BOOLEAN</code>. <code>AS</code> przy aliasie tabeli i <code>LIMIT</code> dają <code>ORA-00933</code>.</div>
 <div class="box">Punktacja: 4 pkt poprawność na <b>dowolnych</b> danych zgodnych ze schematem, 1 pkt elegancja/efektywność. Dane przykładowe są małe i nie łapią przypadków brzegowych. Przed oddaniem przejdź <a href="checklista.html">listę kontrolną</a>.</div>
 
 
-<div class="nawig"><span></span><a href="testowanie.html" style="text-align:right"><small>następna →</small>Testowanie</a></div>
+<div class="nawig"><span></span><a href="srodowisko.html" style="text-align:right"><small>następna →</small>Środowisko w labie</a></div>
 </main></div>
 <script src="szukaj.js"></script>
 <script src="wspolne.js"></script>

@@ -1,4 +1,4 @@
--- 2024/25 zad. 5 (Oracle; w Postgresie: WITH RECURSIVE zal ...)
+-- 2024/25 zad. 5 (Oracle)
 -- zal(firma, od): firma jest zależna od „od”. Start: każda od siebie. Krok: jeśli firma
 -- zależy od „od” i jest udziałowcem o.company, to o.company też zależy od „od”.
 -- Kończy się, bo udziały nie mają cykli.

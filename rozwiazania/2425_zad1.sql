@@ -1,4 +1,4 @@
--- 2024/25 zad. 1 (Oracle i Postgres bez zmian)
+-- 2024/25 zad. 1 (Oracle)
 -- Każda transakcja daje +price sprzedającemu i -price kupującemu (UNION ALL dwóch kierunków).
 -- LEFT JOIN + COALESCE: firma bez transakcji ma bilans 0.
 SELECT c.name, COALESCE(SUM(x.kwota), 0) bilans

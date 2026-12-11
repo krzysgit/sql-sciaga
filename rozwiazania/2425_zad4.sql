@@ -1,4 +1,4 @@
--- 2024/25 zad. 4 (Oracle i Postgres bez zmian)
+-- 2024/25 zad. 4 (Oracle)
 -- „Kolejny względem ceny” = następny na liście zakupów posortowanej malejąco po cenie (LEAD).
 -- Ostatni zakup ma nast = NULL, więc warunek jest fałszywy (kolejny musi istnieć).
 -- COUNT(CASE …) + LEFT JOIN: firma bez takich zakupów ma 0.

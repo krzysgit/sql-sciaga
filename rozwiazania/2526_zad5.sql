@@ -1,4 +1,4 @@
--- 2025/26 zad. 5 (Oracle; w Postgresie: ... - (ROW_NUMBER() OVER (...))::int grp)
+-- 2025/26 zad. 5 (Oracle)
 -- d = (gracz, dzień), w którym wszystkie otrzymane tego dnia wyzwania rozwiązał tego
 --     samego dnia (COUNT(*) = liczba takich, że solved = received; NULL nie liczy się).
 -- g = „wyspy”: dla kolejnych dni dzien - numer_kolejny jest stałe.

@@ -11,29 +11,29 @@
 <div class="bar1"><a class="logo" href="index.html">SQL ściąga</a>
 <div class="szukaj"><input id="q-szukaj" type="search" placeholder="Szukaj (np. 00979, remisy, CYCLE)… skrót /" autocomplete="off"><div id="q-wyniki" class="wyniki"></div></div>
 <a class="druk" href="druk.pdf">druk.pdf</a></div>
-<nav class="bar2"><a href="index.html">Start</a><a href="testowanie.html">Testowanie</a><a href="bledy.html">Błędy</a><a href="oracle-pg.html">Oracle ↔ PG</a><a href="nulle.html">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html" class="akt">INSERT</a><a href="piaskownica.html">Piaskownica</a></nav>
+<nav class="bar2"><a href="index.html">Start</a><a href="srodowisko.html">Środowisko</a><a href="bledy.html">Błędy</a><a href="skladnia.html">Składnia</a><a href="nulle.html">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html" class="akt">INSERT</a></nav>
 </header>
 <div class="uklad"><main>
 <h1>Dane → INSERT</h1>
 
 <p>Gdyby dane były tylko tabelką w treści (PDF/HTML), a nie plikiem <code>.sql</code>. <span class="noprint">Wklej tabelę (pierwszy wiersz = nazwy kolumn; kolumny rozdzielone tabulatorem, <code>|</code>, <code>;</code>, przecinkiem albo co najmniej 2 spacjami). Liczby zostają liczbami, <code>NULL</code>/puste → NULL, <code>RRRR-MM-DD</code> → <code>DATE '…'</code>, reszta → napis w apostrofach.</span></p>
 <div class="noprint">
-<p>Tabela: <input id="cv-tab" value="rejs" size="14"> <label><input type="checkbox" id="cv-create" checked> dodaj CREATE TABLE</label> <select id="cv-db"><option value="ora">Oracle</option><option value="pg">Postgres</option></select> <button id="cv-go">Generuj</button> <button id="cv-copy">Kopiuj wynik</button></p>
+<p>Tabela: <input id="cv-tab" value="rejs" size="14"> <label><input type="checkbox" id="cv-create" checked> dodaj CREATE TABLE</label> <button id="cv-go">Generuj</button> <button id="cv-copy">Kopiuj wynik</button></p>
 <div class="two"><textarea id="cv-in" rows="10" placeholder="numer | skad    | dokad  | poczatek
 111   | Laconia | Kronos | 100"></textarea>
 <textarea id="cv-out" rows="10" readonly></textarea></div>
 </div>
-<p>To samo jako skrypt w Pythonie: <a href="wstaw.py">wstaw.py</a> (<code>python3 wstaw.py rejs &lt; tabela.txt &gt; dane.sql</code>, opcje <code>--pg</code>, <code>--create</code>).</p>
+<p>To samo jako skrypt w Pythonie: <a href="wstaw.py">wstaw.py</a> (<code>python3 wstaw.py rejs &lt; tabela.txt &gt; dane.sql</code>, opcja <code>--create</code>).</p>
 <details><summary>Ręcznie, bez skryptu</summary>
 <pre><code><span class="hk">CREATE</span> <span class="hk">TABLE</span> rejs (numer <span class="hk">NUMBER</span> <span class="hk">PRIMARY</span> <span class="hk">KEY</span>, skad <span class="hk">VARCHAR2</span>(<span class="hn">20</span>) <span class="hk">NOT</span> <span class="hk">NULL</span>,
                    poczatek <span class="hk">NUMBER</span> <span class="hk">NOT</span> <span class="hk">NULL</span>, kiedy <span class="hk">DATE</span>);
 <span class="hk">INSERT</span> <span class="hk">INTO</span> rejs <span class="hk">VALUES</span> (<span class="hn">111</span>, <span class="hs">'Laconia'</span>, <span class="hn">100</span>, <span class="hk">DATE</span> <span class="hs">'2025-01-31'</span>);
 <span class="hk">INSERT</span> <span class="hk">INTO</span> rejs (numer, skad, poczatek) <span class="hk">VALUES</span> (<span class="hn">112</span>, <span class="hs">'O''Hara'</span>, <span class="hn">200</span>);  <span class="hc">-- reszta = NULL</span></code></pre>
-<p class="mut">Oracle (przed 23) nie przyjmuje kilku krotek w jednym <code>VALUES</code>; Postgres tak: <code>VALUES (…), (…);</code>.</p>
+<p class="mut">Oracle 21c nie przyjmuje kilku krotek w jednym <code>VALUES</code>: jeden INSERT na wiersz.</p>
 </details>
 
 
-<div class="nawig"><a href="k2025-26.html"><small>← poprzednia</small>2025/26 gry</a><a href="piaskownica.html" style="text-align:right"><small>następna →</small>Piaskownica</a></div>
+<div class="nawig"><a href="k2025-26.html"><small>← poprzednia</small>2025/26 gry</a></div>
 </main></div>
 <script src="szukaj.js"></script>
 <script src="wspolne.js"></script>

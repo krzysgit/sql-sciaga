@@ -1,4 +1,4 @@
--- 2024/25 zad. 6 (Oracle; w Postgresie: WITH RECURSIVE bil AS ...)
+-- 2024/25 zad. 6 (Oracle)
 -- prze(firma, kwota): kwoty, które trafiają do firmy. Start: własny bilans.
 -- Krok: kwota trafiająca do o.company przechodzi dalej do jej udziałowca w proporcji fraction.
 -- Suma kwot = wszystko, co firma dostała (z bilansem). Zysk = to, co jej zostaje po

@@ -104,7 +104,7 @@
     return out;
   }
   if ($('cv-go')) {
-    $('cv-go').onclick = () => { $('cv-out').value = conv($('cv-in').value, $('cv-tab').value.trim() || 't', $('cv-db').value, $('cv-create').checked); };
+    $('cv-go').onclick = () => { $('cv-out').value = conv($('cv-in').value, $('cv-tab').value.trim() || 't', ($('cv-db') ? $('cv-db').value : 'ora'), $('cv-create').checked); };
     $('cv-copy').onclick = () => navigator.clipboard.writeText($('cv-out').value);
   }
 })();

@@ -1,4 +1,4 @@
--- 2024/25 zad. 3 (Oracle i Postgres bez zmian)
+-- 2024/25 zad. 3 (Oracle)
 -- k: zakupy każdej firmy z numerem w rankingu cen (rn) i sumą wszystkich wydatków (total).
 -- Warunek: 3 najdroższe zakupy >= 90% wydatków. Przy remisach cen ROW_NUMBER wybiera
 -- dowolne z równych, ale suma jest ta sama. Firma bez zakupów: 0 >= 0, więc przechodzi.

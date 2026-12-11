@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Składnia Oracle 21c na skróty — SQL ściąga</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<div class="bar1"><a class="logo" href="index.html">SQL ściąga</a>
+<div class="szukaj"><input id="q-szukaj" type="search" placeholder="Szukaj (np. 00979, remisy, CYCLE)… skrót /" autocomplete="off"><div id="q-wyniki" class="wyniki"></div></div>
+<a class="druk" href="druk.pdf">druk.pdf</a></div>
+<nav class="bar2"><a href="index.html">Start</a><a href="srodowisko.html">Środowisko</a><a href="bledy.html">Błędy</a><a href="skladnia.html" class="akt">Składnia</a><a href="nulle.html">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a></nav>
+</header>
+<div class="uklad"><main>
+<h1>Składnia Oracle 21c na skróty</h1>
+
+<table>
+<tr><th>Co</th><th>Jak w Oracle</th></tr>
+<tr><td>Rekurencja</td><td><code>WITH t(a, b) AS (start UNION ALL krok)</code>: lista kolumn obowiązkowa, tylko <code>UNION ALL</code>, <b>bez</b> słowa <code>RECURSIVE</code></td></tr>
+<tr><td>SELECT bez tabeli</td><td><code>SELECT 1 FROM dual</code></td></tr>
+<tr><td>Alias tabeli / podzapytania</td><td><code>FROM rejs r</code>, <code>FROM (SELECT …) x</code>: <b>bez</b> <code>AS</code> (przy kolumnach <code>AS</code> wolno)</td></tr>
+<tr><td>Pierwsze n wierszy</td><td><code>ORDER BY … FETCH FIRST n ROWS ONLY</code> / <code>FETCH FIRST 1 ROWS WITH TIES</code>; <code>OFFSET k ROWS FETCH NEXT n ROWS ONLY</code>; nie ma <code>LIMIT</code></td></tr>
+<tr><td>Napisy</td><td><code>'tekst'</code>, apostrof: <code>'O''Hara'</code>; <code>"Nazwa"</code> to identyfikator, nie napis; <code>''</code> = NULL</td></tr>
+<tr><td>Sklejanie</td><td><code>a || b</code> (NULL traktowany jak pusty napis); w grupie: <code>LISTAGG(x, ',') WITHIN GROUP (ORDER BY x)</code></td></tr>
+<tr><td>Dzielenie</td><td><code>5/2 = 2.5</code> (nie obcina); reszta: <code>MOD(a, b)</code>; zaokrąglanie: <code>ROUND(x, 2)</code>, <code>TRUNC(x)</code></td></tr>
+<tr><td>Daty</td><td>literał <code>DATE '2025-01-31'</code>; <code>d2 - d1</code> = liczba dni; <code>d + 1</code> = następny dzień; <code>TRUNC(d)</code> obcina godzinę; <code>EXTRACT(YEAR FROM d)</code>; <code>TO_CHAR(d, 'YYYY-MM-DD')</code></td></tr>
+<tr><td>NULL</td><td><code>COALESCE(a, b)</code> lub <code>NVL(a, b)</code>, <code>NULLIF(a, b)</code>, <code>IS NULL</code> (zob. <a href="nulle.html">NULL-e</a>)</td></tr>
+<tr><td>Warunki na krotkach</td><td><code>WHERE (a, b) IN (SELECT x, y FROM …)</code></td></tr>
+<tr><td>Typy</td><td><code>NUMBER</code>, <code>NUMBER(p, s)</code>, <code>VARCHAR2(n)</code>, <code>CHAR(n)</code>, <code>DATE</code> (z godziną); rzutowanie <code>CAST(x AS VARCHAR2(100))</code>, <code>TO_CHAR(x)</code>, <code>TO_NUMBER(s)</code></td></tr>
+<tr><td>Argmax w grupie (krócej)</td><td><code>MAX(nazwa) KEEP (DENSE_RANK FIRST ORDER BY ile DESC)</code>: wartość z wiersza o największym <code>ile</code> (przy remisie MAX z remisujących)</td></tr>
+<tr><td>Drzewa</td><td><code>START WITH … CONNECT BY PRIOR …</code> (zob. <a href="connect-by.html">CONNECT BY</a>)</td></tr>
+<tr><td><b>Nie ma w 21c</b></td><td><code>LIMIT</code>, <code>SELECT</code> bez <code>FROM</code>, <code>DROP TABLE IF EXISTS</code>, <code>GROUP BY</code> po aliasie, kilka krotek w jednym <code>VALUES</code>, <code>BOOLEAN</code>, <code>FILTER (WHERE …)</code>, <code>::typ</code></td></tr>
+</table>
+
+
+<div class="nawig"><a href="bledy.html"><small>← poprzednia</small>Błędy</a><a href="nulle.html" style="text-align:right"><small>następna →</small>NULL-e</a></div>
+</main></div>
+<script src="szukaj.js"></script>
+<script src="wspolne.js"></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
--- 2025/26 zad. 2 (Oracle i Postgres bez zmian)
+-- 2025/26 zad. 2 (Oracle)
 -- m = minimalny czas rozwiązania każdej zagadki; potem wszystkie z maksymalnym
 -- (porównanie z MAX daje remisy, FETCH FIRST 1 ROW by je zgubił).
 WITH m AS (SELECT puzzle, MIN(solved - received + 1) t

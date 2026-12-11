@@ -11,7 +11,7 @@
 <div class="bar1"><a class="logo" href="index.html">SQL ściąga</a>
 <div class="szukaj"><input id="q-szukaj" type="search" placeholder="Szukaj (np. 00979, remisy, CYCLE)… skrót /" autocomplete="off"><div id="q-wyniki" class="wyniki"></div></div>
 <a class="druk" href="druk.pdf">druk.pdf</a></div>
-<nav class="bar2"><a href="index.html">Start</a><a href="testowanie.html">Testowanie</a><a href="bledy.html">Błędy</a><a href="oracle-pg.html">Oracle ↔ PG</a><a href="nulle.html">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html" class="akt">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a><a href="piaskownica.html">Piaskownica</a></nav>
+<nav class="bar2"><a href="index.html">Start</a><a href="srodowisko.html">Środowisko</a><a href="bledy.html">Błędy</a><a href="skladnia.html">Składnia</a><a href="nulle.html">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html" class="akt">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a></nav>
 </header>
 <div class="uklad"><main>
 <h1>Lista kontrolna i triki</h1>
@@ -34,16 +34,16 @@
 <li><b>Alias z SELECT w WHERE</b> nie działa. Opakuj: <code>SELECT * FROM (SELECT …, x*2 y FROM t) q WHERE y &gt; 3</code>. W <code>ORDER BY</code> alias działa.</li>
 <li><b>Sortowanie po wyliczeniu, którego nie wypisujesz:</b> <code>ORDER BY SUM(ilosc) DESC</code> przy GROUP BY, bez dodawania kolumny.</li>
 <li><b>Warunek w JOIN zamiast w WHERE</b> przy LEFT JOIN (zob. wzorce).</li>
-<li><b>Agregat z warunkiem:</b> <code>COUNT(CASE WHEN … THEN 1 END)</code>; <code>SUM(CASE …)</code>. PG ma też <code>COUNT(*) FILTER (WHERE …)</code>.</li>
+<li><b>Agregat z warunkiem:</b> <code>COUNT(CASE WHEN … THEN 1 END)</code>; <code>SUM(CASE …)</code>.</li>
 <li><b>Funkcja okna + GROUP BY</b> w jednym zapytaniu: okno liczy się po grupowaniu, np. <code>SUM(COUNT(*)) OVER ()</code> = suma wszystkich grup.</li>
 <li><b>Udział procentowy:</b> <code>100 * x / SUM(x) OVER ()</code>.</li>
 <li><b>„Każdy element grupy spełnia”:</b> <code>HAVING COUNT(*) = COUNT(CASE WHEN warunek THEN 1 END)</code> albo <code>HAVING MIN(CASE WHEN warunek THEN 1 ELSE 0 END) = 1</code>.</li>
 <li><b>„Istnieje w grupie”:</b> <code>HAVING MAX(CASE WHEN warunek THEN 1 ELSE 0 END) = 1</code>.</li>
 <li><b>Porównanie krotek:</b> <code>WHERE (statek, poczatek) IN (SELECT statek, MAX(poczatek) FROM rejs GROUP BY statek)</code>.</li>
-<li><b>Dzielenie w PG</b> na liczbach całkowitych obcina. Mnóż przez <code>1.0</code> albo porównuj bez dzielenia (<code>2*a &gt;= b</code>).</li>
-<li><b>Daty:</b> <code>DATE '2025-01-01'</code> działa w obu; <code>d2 - d1</code> = dni; <code>EXTRACT(YEAR FROM d)</code> w obu; Oracle: <code>TO_CHAR(d, 'YYYY-MM-DD')</code>, <code>TRUNC(d)</code>.</li>
+<li><b>Porównania z ułamkiem</b> pisz bez dzielenia: <code>2*a &gt;= b</code> zamiast <code>a/b &gt;= 0.5</code> (bez dzielenia przez 0).</li>
+<li><b>Daty:</b> <code>DATE '2025-01-01'</code>; <code>d2 - d1</code> = dni; <code>EXTRACT(YEAR FROM d)</code>; <code>TO_CHAR(d, 'YYYY-MM-DD')</code>, <code>TRUNC(d)</code>.</li>
 <li><b>Napisy:</b> <code>||</code>, <code>UPPER/LOWER</code>, <code>SUBSTR(s, od, ile)</code>, <code>LENGTH</code>, <code>TRIM</code>, <code>LIKE</code>.</li>
-<li><b>NVL vs COALESCE:</b> pisz <code>COALESCE</code> (działa w obu). <code>GREATEST/LEAST</code> też są w obu (uwaga: w Oracle NULL w argumencie → NULL).</li>
+<li><b>NVL vs COALESCE:</b> to samo dla dwóch argumentów; <code>COALESCE</code> przyjmuje więcej. <code>GREATEST/LEAST</code>: NULL w argumencie → NULL.</li>
 <li><b>Elegancja (1 pkt):</b> funkcje okna zamiast skorelowanych podzapytań w pętli; sensowne nazwy CTE; brak zbędnych JOIN-ów; jedno przejście zamiast kilku identycznych CTE.</li>
 <li><b>Przy rekurencji</b> przenoś w wierszu wszystko, czego potrzebuje następny krok, zamiast dołączać tabelę ponownie podzapytaniem (Oracle potrafi wtedy zgłosić fałszywy cykl, ORA-32044).</li>
 </ul>

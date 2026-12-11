@@ -11,7 +11,7 @@
 <div class="bar1"><a class="logo" href="index.html">SQL ściąga</a>
 <div class="szukaj"><input id="q-szukaj" type="search" placeholder="Szukaj (np. 00979, remisy, CYCLE)… skrót /" autocomplete="off"><div id="q-wyniki" class="wyniki"></div></div>
 <a class="druk" href="druk.pdf">druk.pdf</a></div>
-<nav class="bar2"><a href="index.html">Start</a><a href="testowanie.html">Testowanie</a><a href="bledy.html">Błędy</a><a href="oracle-pg.html">Oracle ↔ PG</a><a href="nulle.html" class="akt">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a><a href="piaskownica.html">Piaskownica</a></nav>
+<nav class="bar2"><a href="index.html">Start</a><a href="srodowisko.html">Środowisko</a><a href="bledy.html">Błędy</a><a href="skladnia.html">Składnia</a><a href="nulle.html" class="akt">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a></nav>
 </header>
 <div class="uklad"><main>
 <h1>NULL-e: skąd się biorą i jak je obsłużyć</h1>
@@ -40,10 +40,10 @@
 <span class="hk">FROM</span> statek s <span class="hk">LEFT</span> <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.statek = s.nazwa
 <span class="hk">GROUP</span> <span class="hk">BY</span> s.nazwa;</code></pre>
 <ul>
-<li><code>COALESCE(a, b, c)</code>: pierwszy argument, który nie jest NULL (działa w obu bazach). Oracle ma też <code>NVL(a, b)</code>.</li>
+<li><code>COALESCE(a, b, c)</code>: pierwszy argument, który nie jest NULL. Dla dwóch argumentów jest też <code>NVL(a, b)</code>.</li>
 <li>COALESCE stawiaj <b>na zewnątrz</b> agregatu: <code>COALESCE(SUM(x), 0)</code>. <code>SUM(COALESCE(x, 0))</code> nie pomoże, gdy grupa jest pusta (brak wierszy).</li>
 <li>Treść mówi „wypisz NULL” → nie używaj COALESCE. Mówi „0” albo „dla każdego … liczbę” → COALESCE / COUNT.</li>
-<li>Typy argumentów muszą pasować: <code>COALESCE(liczba, 'brak')</code> to błąd. Liczbę zamień na tekst: <code>TO_CHAR(x)</code> / <code>x::text</code>.</li>
+<li>Typy argumentów muszą pasować: <code>COALESCE(liczba, 'brak')</code> to błąd. Liczbę zamień na tekst: <code>TO_CHAR(x)</code>.</li>
 </ul>
 
 <h3 id="n-nullif">Odwrotnie: NULLIF (np. dzielenie przez zero)</h3>
@@ -68,16 +68,16 @@
 <tr><td><code>WHERE solved = NULL</code></td><td>zawsze pusto → <code>WHERE solved IS NULL</code></td></tr>
 <tr><td><code>WHERE skad &lt;&gt; 'Ceres'</code></td><td>wiersze z <code>skad</code> = NULL też odpadają → dopisz <code>OR skad IS NULL</code>, jeśli mają zostać</td></tr>
 <tr><td><code>x NOT IN (SELECT y …)</code></td><td>jeden NULL wśród <code>y</code> → wynik pusty → <code>NOT EXISTS</code></td></tr>
-<tr><td><code>a = b</code>, gdy oba NULL</td><td>nie jest prawdą (złączenie po kolumnie z NULL-ami ich nie połączy). „Równe albo oba NULL”: <code>(a = b OR (a IS NULL AND b IS NULL))</code>; PG: <code>a IS NOT DISTINCT FROM b</code></td></tr>
+<tr><td><code>a = b</code>, gdy oba NULL</td><td>nie jest prawdą (złączenie po kolumnie z NULL-ami ich nie połączy). „Równe albo oba NULL”: <code>(a = b OR (a IS NULL AND b IS NULL))</code></td></tr>
 <tr><td><code>NOT (warunek z NULL)</code></td><td>dalej UNKNOWN, więc odpada</td></tr>
 <tr><td><code>CASE WHEN x = NULL …</code></td><td>nigdy nie wejdzie → <code>CASE WHEN x IS NULL …</code></td></tr>
 </table>
 
 <h3 id="n-sort">Sortowanie, napisy, funkcje</h3>
 <ul>
-<li><b>ORDER BY:</b> w obu bazach NULL jest „największy”: na końcu przy <code>ASC</code>, na początku przy <code>DESC</code>. Zmiana: <code>ORDER BY x DESC NULLS LAST</code> (oba).</li>
-<li><b>Sklejanie napisów:</b> Oracle: <code>'a' || NULL = 'a'</code>; Postgres: <code>'a' || NULL = NULL</code> (użyj <code>CONCAT('a', NULL)</code> = <code>'a'</code>).</li>
-<li><b>GREATEST/LEAST:</b> Oracle: NULL w argumencie → NULL; Postgres: NULL-e pomija.</li>
+<li><b>ORDER BY:</b> NULL jest „największy”: na końcu przy <code>ASC</code>, na początku przy <code>DESC</code>. Zmiana: <code>ORDER BY x DESC NULLS LAST</code>.</li>
+<li><b>Sklejanie napisów:</b> <code>'a' || NULL = 'a'</code> (NULL działa jak pusty napis).</li>
+<li><b>GREATEST/LEAST:</b> NULL w którymkolwiek argumencie → wynik NULL.</li>
 <li><b>Funkcje okna:</b> <code>SUM(x) OVER (…)</code> pomija NULL-e, <code>RANK</code> sortuje je zgodnie z regułą ORDER BY wyżej.</li>
 <li><b>UNIQUE</b> pozwala na wiele NULL-i; <b>PRIMARY KEY</b> nie pozwala na żaden.</li>
 </ul>
@@ -88,7 +88,7 @@
 <span class="hk">FROM</span> <span class="hk">dual</span>;</code></pre>
 
 
-<div class="nawig"><a href="oracle-pg.html"><small>← poprzednia</small>Oracle ↔ Postgres</a><a href="wzorce.html" style="text-align:right"><small>następna →</small>Złączenia i agregacja</a></div>
+<div class="nawig"><a href="skladnia.html"><small>← poprzednia</small>Składnia Oracle 21c</a><a href="wzorce.html" style="text-align:right"><small>następna →</small>Złączenia i agregacja</a></div>
 </main><aside class="spis"><b>Na tej stronie</b><a href="#n-skad">Skąd się biorą NULL-e (generowanie)</a><a href="#n-coalesce">Zamiana NULL na wartość: COALESCE</a><a href="#n-nullif">Odwrotnie: NULLIF (np. dzielenie przez zero)</a><a href="#n-agregaty">Agregaty i NULL</a><a href="#n-porownania">Porównania i warunki</a><a href="#n-sort">Sortowanie, napisy, funkcje</a></aside></div>
 <script src="szukaj.js"></script>
 <script src="wspolne.js"></script>

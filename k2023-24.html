@@ -11,12 +11,12 @@
 <div class="bar1"><a class="logo" href="index.html">SQL ściąga</a>
 <div class="szukaj"><input id="q-szukaj" type="search" placeholder="Szukaj (np. 00979, remisy, CYCLE)… skrót /" autocomplete="off"><div id="q-wyniki" class="wyniki"></div></div>
 <a class="druk" href="druk.pdf">druk.pdf</a></div>
-<nav class="bar2"><a href="index.html">Start</a><a href="testowanie.html">Testowanie</a><a href="bledy.html">Błędy</a><a href="oracle-pg.html">Oracle ↔ PG</a><a href="nulle.html">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html" class="akt">Klasówki</a><a href="inserty.html">INSERT</a><a href="piaskownica.html">Piaskownica</a></nav><nav class="bar3"><a href="k2023-24.html" class="akt">2023/24 rejsy</a><a href="k2024-25.html">2024/25 firmy</a><a href="k2025-26.html">2025/26 gry</a></nav>
+<nav class="bar2"><a href="index.html">Start</a><a href="srodowisko.html">Środowisko</a><a href="bledy.html">Błędy</a><a href="skladnia.html">Składnia</a><a href="nulle.html">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html" class="akt">Klasówki</a><a href="inserty.html">INSERT</a></nav><nav class="bar3"><a href="k2023-24.html" class="akt">2023/24 rejsy</a><a href="k2024-25.html">2024/25 firmy</a><a href="k2025-26.html">2025/26 gry</a></nav>
 </header>
 <div class="uklad"><main>
 <h1>Klasówka 2023/24 (rejsy)</h1>
 
-<p><code>port(nazwa)</code>, <code>statek(nazwa, ladownosc)</code>, <code>rejs(numer, skad, dokad, poczatek, koniec, statek)</code>, <code>manifest(rejs, towar, ilosc)</code>. Koniec rejsu jest ściśle późniejszy niż początek; rejsy statku nie zachodzą na siebie. Dane: <a href="dane/rejsy-oracle.sql">Oracle</a>, <a href="dane/rejsy-postgres.sql">Postgres</a>.</p>
+<p><code>port(nazwa)</code>, <code>statek(nazwa, ladownosc)</code>, <code>rejs(numer, skad, dokad, poczatek, koniec, statek)</code>, <code>manifest(rejs, towar, ilosc)</code>. Koniec rejsu jest ściśle późniejszy niż początek; rejsy statku nie zachodzą na siebie. Dane: <a href="dane/rejsy-oracle.sql">rejsy-oracle.sql</a>.</p>
 <ol>
 <li>Wypisz przypadki, w których rejs statku zaczyna się gdzie indziej, niż poprzedni się skończył (statek, miejsce i czas końca poprzedniego, miejsce i czas początku kolejnego).</li>
 <li>Dla każdego portu bilans masowy (przywiezione − wywiezione), malejąco.</li>
@@ -26,7 +26,7 @@
 <li>(*) Epidemię wykryto w portach docelowych rejsów 222, 333, 444 (tam są kontrole; wcześniej nic nie wykryto). Które pojedyncze rejsy mogły być źródłem?</li>
 </ol>
 <details><summary>Wzorcowe rozwiązania 1–3</summary>
-<pre><code><span class="hc">-- Wzorcowe rozwiązania zadań 1–3 (Oracle; działają też w Postgresie)</span>
+<pre><code><span class="hc">-- Wzorcowe rozwiązania zadań 1–3 (Oracle)</span>
 
 <span class="hc">-- Zadanie 1</span>
 <span class="hc">-- LAG daje poprzedni rejs tego samego statku (rejsy statku nie zachodzą na siebie,</span>
@@ -62,7 +62,7 @@
 <span class="hk">HAVING</span> <span class="hn">2</span> * <span class="hf">SUM</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> <span class="hn">2</span> * mr.masa &lt;= s.ladownosc <span class="hk">THEN</span> <span class="hn">1</span> <span class="hk">ELSE</span> <span class="hn">0</span> <span class="hk">END</span>) &gt;= <span class="hf">COUNT</span>(*)
 <span class="hk">ORDER</span> <span class="hk">BY</span> <span class="hf">SUM</span>(mr.masa) <span class="hk">DESC</span>;</code></pre>
 </details>
-<details><summary>Wzorcowe 4</summary><pre><code><span class="hc">-- Wzorcowe rozwiązanie zadania 4 (Oracle; działa też w Postgresie)</span>
+<details><summary>Wzorcowe 4</summary><pre><code><span class="hc">-- Wzorcowe rozwiązanie zadania 4 (Oracle)</span>
 <span class="hc">-- t: najpierw sumuję po towarze, na wypadek gdyby ten sam towar był w kilku wierszach</span>
 <span class="hc">--    manifestu jednego rejsu ("3 towary", a nie "3 wiersze").</span>
 <span class="hc">-- r: dla każdego towaru numer w rankingu rejsu (rn) i masa całego rejsu (total),</span>
@@ -76,7 +76,7 @@ r <span class="hk">AS</span> (<span class="hk">SELECT</span> rejs, il,
 <span class="hk">SELECT</span> <span class="hf">COUNT</span>(*) <span class="hk">FROM</span> (
   <span class="hk">SELECT</span> rejs <span class="hk">FROM</span> r <span class="hk">GROUP</span> <span class="hk">BY</span> rejs, total
   <span class="hk">HAVING</span> <span class="hn">2</span> * <span class="hf">SUM</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> rn &lt;= <span class="hn">3</span> <span class="hk">THEN</span> il <span class="hk">ELSE</span> <span class="hn">0</span> <span class="hk">END</span>) &lt;= total) x;</code></pre></details>
-<details><summary>Wzorcowe 5</summary><pre><code><span class="hc">-- Wzorcowe rozwiązanie zadania 5 (Oracle; w Postgresie dopisz RECURSIVE po WITH)</span>
+<details><summary>Wzorcowe 5</summary><pre><code><span class="hc">-- Wzorcowe rozwiązanie zadania 5 (Oracle)</span>
 <span class="hc">-- inf = zbiór zainfekowanych rejsów. Start: rejs 111. Krok: rejs r jest zainfekowany,</span>
 <span class="hc">-- jeśli wyrusza z portu, do którego dopłynął zainfekowany rejs i, ściśle później</span>
 <span class="hc">-- niż i dopłynął (wtedy port jest już zainfekowany).</span>
@@ -90,7 +90,7 @@ r <span class="hk">AS</span> (<span class="hk">SELECT</span> rejs, il,
 <span class="hk">SELECT</span> dokad, <span class="hf">MIN</span>(koniec) kiedy
 <span class="hk">FROM</span> inf
 <span class="hk">GROUP</span> <span class="hk">BY</span> dokad;</code></pre></details>
-<details><summary>Wzorcowe 6</summary><pre><code><span class="hc">-- Wzorcowe rozwiązanie zadania 6 (Oracle; w Postgresie dopisz RECURSIVE po WITH)</span>
+<details><summary>Wzorcowe 6</summary><pre><code><span class="hc">-- Wzorcowe rozwiązanie zadania 6 (Oracle)</span>
 <span class="hc">-- inf: rekurencja z zadania 5 uruchomiona naraz dla każdego rejsu jako źródła (src).</span>
 <span class="hc">-- z:   te same wiersze bez powtórzeń (do rejsu można dojść kilkoma drogami).</span>
 <span class="hc">-- t:   moment, w którym w porcie z kontrolą wykryto epidemię (przypłynął 222/333/444).</span>

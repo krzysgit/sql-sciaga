@@ -1,4 +1,4 @@
--- 2025/26 zad. 3 (Oracle i Postgres bez zmian)
+-- 2025/26 zad. 3 (Oracle)
 -- „Rozwiązana przez każdego gracza poza autorem” = nie istnieje gracz (≠ autor),
 -- który jej nie rozwiązał. Podwójne NOT EXISTS (dzielenie relacji).
 -- Zagadka, której autor jest jedynym graczem, przechodzi (warunek pusto spełniony).

@@ -1,4 +1,4 @@
--- 2024/25 zad. 2 (Oracle i Postgres bez zmian)
+-- 2024/25 zad. 2 (Oracle)
 -- „Sprzedała każdemu udziałowcowi” = nie istnieje udziałowiec, któremu nic nie sprzedała
 -- (podwójne NOT EXISTS). Firma bez udziałowców przechodzi sama.
 SELECT c.name

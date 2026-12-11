@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tabela tekstowa -> INSERT-y SQL.
 
-Użycie:  python3 wstaw.py NAZWA_TABELI [--pg] [--create] < tabela.txt > dane.sql
+Użycie:  python3 wstaw.py NAZWA_TABELI [--create] < tabela.txt > dane.sql
 
 Wejście: pierwszy wiersz = nazwy kolumn; kolumny rozdzielone tabulatorem, '|', ';',
 co najmniej 2 spacjami albo przecinkiem (wykrywane w tej kolejności). Linie z samych

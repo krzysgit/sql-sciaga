@@ -11,41 +11,31 @@
 <div class="bar1"><a class="logo" href="index.html">SQL ściąga</a>
 <div class="szukaj"><input id="q-szukaj" type="search" placeholder="Szukaj (np. 00979, remisy, CYCLE)… skrót /" autocomplete="off"><div id="q-wyniki" class="wyniki"></div></div>
 <a class="druk" href="druk.pdf">druk.pdf</a></div>
-<nav class="bar2"><a href="index.html">Start</a><a href="testowanie.html">Testowanie</a><a href="bledy.html">Błędy</a><a href="oracle-pg.html">Oracle ↔ PG</a><a href="nulle.html">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html" class="akt">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a><a href="piaskownica.html">Piaskownica</a></nav><nav class="bar3"><a href="rekurencja.html" class="akt">Składnia i lista kontrolna</a><a href="rekurencja-przyklady.html">Przykłady</a><a href="connect-by.html">CONNECT BY</a></nav>
+<nav class="bar2"><a href="index.html">Start</a><a href="srodowisko.html">Środowisko</a><a href="bledy.html">Błędy</a><a href="skladnia.html">Składnia</a><a href="nulle.html">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html" class="akt">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a></nav><nav class="bar3"><a href="rekurencja.html" class="akt">Składnia i lista kontrolna</a><a href="rekurencja-przyklady.html">Przykłady</a><a href="connect-by.html">CONNECT BY</a></nav>
 </header>
 <div class="uklad"><main>
 <h1>Rekurencja: składnia i lista kontrolna</h1>
 
-<div class="two">
-<div><b>Oracle</b><pre><code><span class="hk">WITH</span> t (kol1, kol2) <span class="hk">AS</span> (       <span class="hc">-- lista kolumn OBOWIĄZKOWA</span>
+<pre><code><span class="hk">WITH</span> t (kol1, kol2) <span class="hk">AS</span> (       <span class="hc">-- lista kolumn OBOWIĄZKOWA, bez słowa RECURSIVE</span>
   <span class="hk">SELECT</span> …  <span class="hk">FROM</span> …             <span class="hc">-- start (kotwica)</span>
   <span class="hk">UNION</span> <span class="hk">ALL</span>                    <span class="hc">-- tylko UNION ALL</span>
   <span class="hk">SELECT</span> …  <span class="hk">FROM</span> t <span class="hk">JOIN</span> …      <span class="hc">-- krok: t dokładnie raz</span>
   <span class="hk">WHERE</span> warunek_stopu
 )
-<span class="hk">SELECT</span> … <span class="hk">FROM</span> t;</code></pre></div>
-<div><b>Postgres</b><pre><code><span class="hk">WITH</span> <span class="hk">RECURSIVE</span> t (kol1, kol2) <span class="hk">AS</span> (
-  <span class="hk">SELECT</span> …  <span class="hk">FROM</span> …
-  <span class="hk">UNION</span> <span class="hk">ALL</span>                    <span class="hc">-- albo UNION: bez duplikatów</span>
-  <span class="hk">SELECT</span> …  <span class="hk">FROM</span> t <span class="hk">JOIN</span> …
-  <span class="hk">WHERE</span> warunek_stopu
-)
-<span class="hk">SELECT</span> … <span class="hk">FROM</span> t;</code></pre></div>
-</div>
+<span class="hk">SELECT</span> … <span class="hk">FROM</span> t;</code></pre>
 <p><b>Jak to liczy:</b> t₀ = wynik startu. W kolejnym kroku zapytanie krokowe widzi <b>tylko wiersze dodane w poprzednim kroku</b> (nie całe t) i produkuje nowe. Kończy, gdy krok zwróci 0 wierszy. Wynik to suma wszystkich kroków.</p>
 
 <h3 id="rek-check">Co musi być (lista kontrolna)</h3>
 <ol>
-<li><b>Lista kolumn</b> <code>t(a, b, c)</code>: Oracle wymaga (ORA-32039), w PG pisz też, dla czytelności.</li>
-<li><b><code>RECURSIVE</code></b> w Postgresie (inaczej <code>relation "t" does not exist</code>). Jedno <code>RECURSIVE</code> na całe <code>WITH</code>, nawet gdy rekurencyjne jest tylko drugie CTE: <code>WITH RECURSIVE a AS (…), t(…) AS (…)</code>.</li>
+<li><b>Lista kolumn</b> <code>t(a, b, c)</code> po nazwie (bez niej ORA-32039). Słowa <code>RECURSIVE</code> w Oracle się nie pisze.</li>
 <li><b>Start</b> bez odwołania do t. <b>Krok</b> odwołuje się do t <b>dokładnie raz</b>, w FROM/JOIN.</li>
 <li><b>Bez agregatów</b>, <code>DISTINCT</code>, <code>GROUP BY</code> i podzapytań do t w kroku (ORA-32486). Agregujesz w końcowym SELECT.</li>
 <li><b>Warunek stopu</b> (inaczej zapytanie się nie kończy albo ORA-32044), czyli coś, co gwarantuje, że krok w końcu da 0 wierszy:
  <ul><li>coś rośnie ściśle (czas: <code>r.poczatek &gt; t.koniec</code>; licznik z ograniczeniem),</li>
  <li>licznik kroków <code>t.n &lt; (SELECT COUNT(*) FROM …)</code> (dłuższa ścieżka bez powtórzeń nie istnieje),</li>
- <li>Oracle: klauzula <code>CYCLE</code>; PG: <code>UNION</code> zamiast <code>UNION ALL</code> (gdy w wierszu nie ma licznika) albo <code>CYCLE</code> (PG 14+).</li></ul></li>
+ <li>klauzula <code>CYCLE kolumny SET cykl TO 1 DEFAULT 0</code> po nawiasie CTE (zob. <a href="rekurencja-przyklady.html#rek-cykl">cykle</a>).</li></ul></li>
 <li><b>Kolumny do przodu:</b> wszystko, czego potrzebuje następny krok (np. <code>dokad, koniec</code>) i końcowy wynik (np. źródło <code>src</code>, długość <code>len</code>), musi być w liście kolumn.</li>
-<li><b>Typy ustala start.</b> Jeśli w kroku doklejasz napis, w starcie zrób <code>CAST(x AS VARCHAR2(1000))</code> (Oracle) / <code>CAST(x AS VARCHAR(1000))</code> albo <code>x::text</code> (PG).</li>
+<li><b>Typy ustala start.</b> Jeśli w kroku doklejasz napis, w starcie zrób <code>CAST(x AS VARCHAR2(1000))</code>, żeby napis miał miejsce na doklejanie.</li>
 <li>Duplikaty: do jednego wiersza można dojść kilkoma drogami, więc w końcowym SELECT często <code>DISTINCT</code> albo <code>MIN/MAX</code>. Bez deduplikacji w kroku liczba ścieżek może rosnąć wykładniczo.</li>
 </ol>
 

@@ -1,4 +1,4 @@
--- 2025/26 zad. 4 (Oracle; w Postgresie: WITH RECURSIVE ch ...)
+-- 2025/26 zad. 4 (Oracle)
 -- ch = ciągi wyzwań: start z każdego wyzwania (len 1), krok: wyzwanie z tą samą
 -- zagadką, którego nadawcą jest ostatni adresat. Kończy się, bo po rozwiązaniu nie
 -- można dostać tej samej zagadki ponownie (brak cykli).
