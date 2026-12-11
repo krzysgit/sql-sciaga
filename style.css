@@ -63,6 +63,15 @@ button{cursor:pointer}
 .nawig{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:14px;border-top:1px solid var(--line)}
 .nawig a{text-decoration:none;padding:8px 12px;border:1px solid var(--line);border-radius:6px;max-width:48%}
 .nawig a small{display:block;color:var(--mut);font-size:12px}
+.uklad.pelna{grid-template-columns:minmax(0,1fr)}
+.esc{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:14px;margin:10px 0 18px;align-items:start}
+.esc .k{border:1px solid var(--line);border-radius:8px;padding:4px 14px 8px;min-width:0}
+.esc .k h3{margin:8px 0 6px;font-size:17px}
+.esc .k pre{margin:6px 0;font-size:12.5px}
+.esc .k table{margin:4px 0;font-size:13.5px}
+.esc .k ul{margin:4px 0;padding-left:20px}
+.esc .k p{margin:6px 0}
+.esc .k p a{white-space:nowrap;font-weight:600}
 .kafle{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:12px 0 24px}
 .kafle a{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:var(--fg)}
 .kafle a:hover{border-color:var(--acc);background:var(--accbg)}
@@ -70,10 +79,11 @@ button{cursor:pointer}
 .kafle a span{font-size:13px;color:var(--mut);line-height:1.4;display:block}
 kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px}
 @media (max-width:1050px){.uklad{grid-template-columns:minmax(0,1fr)}aside.spis{display:none}}
-@media (max-width:700px){.bar1,.bar2,.bar3,.uklad{padding-left:12px;padding-right:12px}.druk{display:none}.two{grid-template-columns:1fr}table{display:block;max-width:100%;overflow-x:auto}html{scroll-padding-top:20px}header{position:static}}
+@media (max-width:700px){.esc{grid-template-columns:minmax(0,1fr)}.bar1,.bar2,.bar3,.uklad{padding-left:12px;padding-right:12px}.druk{display:none}.two{grid-template-columns:1fr}table{display:block;max-width:100%;overflow-x:auto}html{scroll-padding-top:20px}header{position:static}}
 @page{size:A4;margin:11mm 10mm}
 @page{@bottom-right{content:counter(page);font-size:9px}}
 @media print{:root{--bg:#fff;--fg:#000;--mut:#444;--line:#bbb;--code:#f4f4f4;--k:#8b1a89;--f:#1d4fbf;--s:#2e7d32;--n:#7a5200;--c:#666}
 header,aside,.noprint,.copy,.nawig{display:none!important}.uklad{display:block;padding:0;max-width:none}main{max-width:none}body{font-size:11px;line-height:1.45}
 pre{font-size:10px;white-space:pre-wrap;break-inside:avoid}h2{font-size:18px;break-after:avoid;margin-top:22px;padding-top:6px;border-top:2px solid #999}h3{font-size:13px;break-after:avoid;margin-top:14px}
+.esc{grid-template-columns:1fr 1fr;gap:8px}.esc .k{break-inside:avoid;padding:2px 8px}.esc .k pre{font-size:9px}
 details{border:none;padding:0}summary,.two>div>b,p:has(+pre),p:has(+div.two){break-after:avoid}tr{break-inside:avoid}table{font-size:10px}}

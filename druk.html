@@ -3,20 +3,123 @@
 <link rel="stylesheet" href="style.css"></head>
 <body><div class="uklad"><main>
 <h1>SQL — ściąga na klasówkę</h1>
-<p><b>Spis treści</b></p><table><tr><td>Na start (pierwsze 5 minut)</td><td>str. 1</td></tr><tr><td>Środowisko w labie: gdzie piszesz, jak uruchamiasz i testujesz</td><td>str. 1</td></tr><tr><td>Błędy i komunikaty</td><td>str. 4</td></tr><tr><td>Zły wynik: objaw → przyczyna → poprawka</td><td>str. 5</td></tr><tr><td>Składnia Oracle 21c na skróty</td><td>str. 7</td></tr><tr><td>Reguły: GROUP BY, HAVING, funkcje okna</td><td>str. 7</td></tr><tr><td>NULL-e: skąd się biorą i jak je obsłużyć</td><td>str. 9</td></tr><tr><td>Wzorce: złączenia i agregacja</td><td>str. 11</td></tr><tr><td>Podzapytania skorelowane: EXISTS, NOT EXISTS, licznik dla każdego wiersza</td><td>str. 13</td></tr><tr><td>Wzorce: funkcje okna</td><td>str. 14</td></tr><tr><td>Rekurencja: składnia i lista kontrolna</td><td>str. 15</td></tr><tr><td>Rekurencja: przykłady</td><td>str. 15</td></tr><tr><td>CONNECT BY (tylko Oracle)</td><td>str. 17</td></tr><tr><td>Z labów i mikroprojektów</td><td>str. 17</td></tr><tr><td>Lista kontrolna i triki</td><td>str. 18</td></tr><tr><td>Klasówka 2023/24 (rejsy)</td><td>str. 19</td></tr><tr><td>Klasówka 2024/25 (firmy)</td><td>str. 21</td></tr><tr><td>Klasówka 2025/26 (gry i zagadki)</td><td>str. 23</td></tr><tr><td>Dane → INSERT</td><td>str. 25</td></tr></table>
-<h2 id="start">Na start (pierwsze 5 minut)</h2>
+<p><b>Spis treści</b></p><table><tr><td>Esencja</td><td>str. 1</td></tr><tr><td>Środowisko w labie: gdzie piszesz, jak uruchamiasz i testujesz</td><td>str. 3</td></tr><tr><td>Błędy i komunikaty</td><td>str. 5</td></tr><tr><td>Zły wynik: objaw → przyczyna → poprawka</td><td>str. 6</td></tr><tr><td>Składnia Oracle 21c na skróty</td><td>str. 8</td></tr><tr><td>Reguły: GROUP BY, HAVING, funkcje okna</td><td>str. 9</td></tr><tr><td>NULL-e: skąd się biorą i jak je obsłużyć</td><td>str. 11</td></tr><tr><td>Wzorce: złączenia i agregacja</td><td>str. 12</td></tr><tr><td>Podzapytania skorelowane: EXISTS, NOT EXISTS, licznik dla każdego wiersza</td><td>str. 14</td></tr><tr><td>Wzorce: funkcje okna</td><td>str. 15</td></tr><tr><td>Rekurencja: składnia i lista kontrolna</td><td>str. 16</td></tr><tr><td>Rekurencja: przykłady</td><td>str. 17</td></tr><tr><td>CONNECT BY (tylko Oracle)</td><td>str. 18</td></tr><tr><td>Klasówka 2023/24 (rejsy)</td><td>str. 19</td></tr><tr><td>Klasówka 2024/25 (firmy)</td><td>str. 20</td></tr><tr><td>Klasówka 2025/26 (gry i zagadki)</td><td>str. 22</td></tr><tr><td>Lista kontrolna i triki</td><td>str. 24</td></tr><tr><td>Z labów i mikroprojektów</td><td>str. 24</td></tr><tr><td>Dane → INSERT</td><td>str. 25</td></tr></table>
+<h2 id="esencja">Esencja</h2>
 
-<ol>
-<li><b>Przygotuj katalog</b> (<a href="#">szczegóły</a>):
+<p class="mut">Najważniejsze na jednym ekranie. Każdy kafel ma link „szczegóły →” do pełnej strony. Pole szukania na górze (skrót <code>/</code>) przeszukuje wszystko.</p>
+<div class="esc">
+
+<div class="k"><h3 id="e-start">Start w labie</h3>
 <pre><code>wget https://krzysgit.github.io/sql-sciaga/lab.sh
-bash lab.sh "Imię Nazwisko" <span class="hn">123456</span> <span class="hn">5</span>        # <span class="hn">5</span> = liczba zadań</code></pre></li>
-<li><b>Zapisz plik z danymi</b> z Moodle'a do <code>~/klasowka</code> (np. jako <code>dane.sql</code>).</li>
-<li><b>Wejdź do sqlplus i załaduj dane:</b> <code>cd ~/klasowka</code>, <code>./ora</code>, potem <code>@dane</code> i <code>SELECT COUNT(*) FROM tabela;</code>.</li>
-<li><b>Przeczytaj schemat:</b> klucze, <code>NOT NULL</code>, które kolumny mogą być NULL. Wypisz sobie, czego nie gwarantuje (np. rejs bez manifestu, gracz bez wyzwań).</li>
-<li><b>Jeden plik = jedno zapytanie</b>, zakończone <code>;</code>, z nagłówkiem (imię, indeks, grupa, nr zadania, <code>-- Baza: Oracle</code>). Bez <code>DROP</code>/<code>CREATE</code> w oddawanym pliku.</li>
-</ol>
-<div class="box bad"><b>W labie jest Oracle 21c.</b> Działa: <code>FETCH FIRST … ROWS ONLY / WITH TIES</code>, rekurencyjne <code>WITH</code> + <code>CYCLE</code>, <code>CONNECT BY</code>, funkcje okna. <b>Nie działa</b> (to jest dopiero w 23): <code>SELECT 1</code> bez <code>FROM dual</code>, <code>DROP TABLE IF EXISTS</code>, <code>GROUP BY</code> po aliasie z SELECT, kilka krotek w jednym <code>VALUES</code>, typ <code>BOOLEAN</code>. <code>AS</code> przy aliasie tabeli i <code>LIMIT</code> dają <code>ORA-00933</code>.</div>
-<div class="box">Punktacja: 4 pkt poprawność na <b>dowolnych</b> danych zgodnych ze schematem, 1 pkt elegancja/efektywność. Dane przykładowe są małe i nie łapią przypadków brzegowych. Przed oddaniem przejdź <a href="#">listę kontrolną</a>.</div>
+bash lab.sh "Imię Nazwisko" <span class="hn">123456</span> <span class="hn">5</span>
+cd ~/klasowka &amp;&amp; ./ora        # hasło do Oracle</code></pre>
+<pre><code>@dane        <span class="hc">-- załaduj dane (plik z Moodle'a)</span>
+@zad1        <span class="hc">-- uruchom rozwiązanie po każdym zapisie</span>
+/            <span class="hc">-- powtórz ostatnie</span>
+@wszystkie   <span class="hc">-- wszystko przed oddaniem</span></code></pre>
+<p>Plik = jedno zapytanie zakończone <code>;</code>, z nagłówkiem. <a href="#">szczegóły →</a></p></div>
+
+<div class="k"><h3 id="e-21c">Oracle 21c: inaczej niż wszędzie</h3>
+<table>
+<tr><td>bez tabeli</td><td><code>SELECT 1 FROM dual</code></td></tr>
+<tr><td>alias tabeli</td><td><code>FROM rejs r</code> (bez <code>AS</code>)</td></tr>
+<tr><td>pierwsze n</td><td><code>FETCH FIRST n ROWS ONLY</code> / <code>WITH TIES</code> (nie <code>LIMIT</code>)</td></tr>
+<tr><td>GROUP BY</td><td>po wyrażeniu, nie po aliasie z SELECT</td></tr>
+<tr><td>data</td><td><code>DATE '2025-01-31'</code>, <code>d2 - d1</code> = dni</td></tr>
+<tr><td>napis</td><td><code>'tekst'</code>; <code>''</code> = NULL; <code>a || b</code></td></tr>
+<tr><td>rekurencja</td><td><code>WITH t(a, b) AS</code>, bez <code>RECURSIVE</code></td></tr>
+</table>
+<p><a href="#">szczegóły →</a></p></div>
+
+<div class="k"><h3 id="e-kolejnosc">Kolejność wykonywania = co wolno gdzie</h3>
+<pre><code><span class="hk">FROM</span> → <span class="hk">WHERE</span> → <span class="hk">GROUP</span> <span class="hk">BY</span> → <span class="hk">HAVING</span>
+     → <span class="hk">SELECT</span> (+ okna) → <span class="hk">ORDER</span> <span class="hk">BY</span> → <span class="hk">FETCH</span></code></pre>
+<ul>
+<li>Przy GROUP BY w SELECT/HAVING/ORDER BY tylko kolumny z GROUP BY i agregaty.</li>
+<li>Warunek na agregat → <code>HAVING</code>, na wiersz → <code>WHERE</code>.</li>
+<li>Alias z SELECT działa tylko w <code>ORDER BY</code>.</li>
+<li>Funkcja okna nie w WHERE → podzapytanie i filtr piętro wyżej.</li>
+</ul>
+<p><a href="#">szczegóły →</a></p></div>
+
+<div class="k"><h3 id="e-zera">Zera i NULL-e</h3>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> s.nazwa, <span class="hf">COUNT</span>(r.numer) <span class="hk">AS</span> ile,        <span class="hc">-- COUNT(kolumna), nie COUNT(*)</span>
+       <span class="hf">COALESCE</span>(<span class="hf">SUM</span>(r.koniec - r.poczatek), <span class="hn">0</span>) <span class="hk">AS</span> czas
+<span class="hk">FROM</span> statek s
+<span class="hk">LEFT</span> <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.statek = s.nazwa
+                 <span class="hk">AND</span> r.poczatek &gt;= <span class="hn">0</span>           <span class="hc">-- warunek na r: w ON</span>
+<span class="hk">GROUP</span> <span class="hk">BY</span> s.nazwa;</code></pre>
+<p><code>x = NULL</code> nigdy nie jest prawdą → <code>IS NULL</code>. <code>NOT IN</code> z NULL-em w podzapytaniu daje 0 wierszy → <code>NOT EXISTS</code>. <a href="#">NULL-e →</a> <a href="#">zły wynik →</a></p></div>
+
+<div class="k"><h3 id="e-max">Wszystkie z maksimum (remisy)</h3>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> statek, <span class="hf">COUNT</span>(*) <span class="hk">AS</span> ile
+<span class="hk">FROM</span> rejs
+<span class="hk">GROUP</span> <span class="hk">BY</span> statek
+<span class="hk">ORDER</span> <span class="hk">BY</span> <span class="hf">COUNT</span>(*) <span class="hk">DESC</span>
+<span class="hk">FETCH</span> <span class="hk">FIRST</span> <span class="hn">1</span> <span class="hk">ROWS</span> <span class="hk">WITH</span> <span class="hk">TIES</span>;</code></pre>
+<p>Albo <code>HAVING COUNT(*) = (SELECT MAX(COUNT(*)) FROM rejs GROUP BY statek)</code>. <a href="#">szczegóły →</a></p></div>
+
+<div class="k"><h3 id="e-exists">NOT EXISTS i „dla wszystkich”</h3>
+<pre data-t="rejsy"><code><span class="hc">-- porty, do których nie przypłynął żaden rejs</span>
+<span class="hk">SELECT</span> p.nazwa <span class="hk">FROM</span> port p
+<span class="hk">WHERE</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (<span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> rejs r <span class="hk">WHERE</span> r.dokad = p.nazwa);
+
+<span class="hc">-- statki, które były w każdym porcie (podwójne NOT EXISTS)</span>
+<span class="hk">SELECT</span> s.nazwa <span class="hk">FROM</span> statek s
+<span class="hk">WHERE</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (<span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> port p
+  <span class="hk">WHERE</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (<span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> rejs r
+    <span class="hk">WHERE</span> r.statek = s.nazwa <span class="hk">AND</span> r.dokad = p.nazwa));</code></pre>
+<p><a href="#">szczegóły →</a> <a href="#">dla wszystkich →</a></p></div>
+
+<div class="k"><h3 id="e-okna">Top-N w grupie, poprzedni wiersz</h3>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> * <span class="hk">FROM</span> (
+  <span class="hk">SELECT</span> r.*,
+         <span class="hf">RANK</span>() <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> statek <span class="hk">ORDER</span> <span class="hk">BY</span> koniec - poczatek <span class="hk">DESC</span>) <span class="hk">AS</span> nr,
+         <span class="hf">LAG</span>(dokad) <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> statek <span class="hk">ORDER</span> <span class="hk">BY</span> poczatek) <span class="hk">AS</span> poprz_port
+  <span class="hk">FROM</span> rejs r
+) x
+<span class="hk">WHERE</span> nr = <span class="hn">1</span>;</code></pre>
+<p><code>ROW_NUMBER</code> = bez remisów, <code>RANK</code> = z remisami. <a href="#">szczegóły →</a></p></div>
+
+<div class="k"><h3 id="e-rek">Rekurencja</h3>
+<pre data-t="rejsy-rek"><code><span class="hk">WITH</span> t (port, n) <span class="hk">AS</span> (               <span class="hc">-- lista kolumn obowiązkowa</span>
+  <span class="hk">SELECT</span> <span class="hs">'Ceres'</span>, <span class="hn">0</span> <span class="hk">FROM</span> <span class="hk">dual</span>        <span class="hc">-- start</span>
+  <span class="hk">UNION</span> <span class="hk">ALL</span>                          <span class="hc">-- tylko UNION ALL</span>
+  <span class="hk">SELECT</span> r.dokad, t.n + <span class="hn">1</span>            <span class="hc">-- krok: t raz, w FROM/JOIN</span>
+  <span class="hk">FROM</span> t <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.skad = t.port
+  <span class="hk">WHERE</span> t.n &lt; <span class="hn">10</span>                     <span class="hc">-- warunek stopu</span>
+)
+<span class="hk">CYCLE</span> port <span class="hk">SET</span> cykl <span class="hk">TO</span> <span class="hn">1</span> <span class="hk">DEFAULT</span> <span class="hn">0</span>  <span class="hc">-- albo CYCLE: nie wracaj do odwiedzonych</span>
+<span class="hk">SELECT</span> <span class="hk">DISTINCT</span> port <span class="hk">FROM</span> t;</code></pre>
+<p>Bez agregatów/DISTINCT w kroku. Agreguj w końcowym SELECT. <a href="#">szczegóły →</a> <a href="#">przykłady →</a></p></div>
+
+<div class="k"><h3 id="e-bledy">Najczęstsze błędy</h3>
+<table>
+<tr><td><code>ORA-00979</code></td><td>kolumna spoza GROUP BY → dopisz ją albo <code>MAX()</code></td></tr>
+<tr><td><code>ORA-00937</code></td><td>agregat bez GROUP BY</td></tr>
+<tr><td><code>ORA-00904</code></td><td>alias z SELECT w WHERE / literówka / <code>"napis"</code></td></tr>
+<tr><td><code>ORA-00933</code></td><td><code>AS</code> przy aliasie tabeli, <code>LIMIT</code></td></tr>
+<tr><td><code>ORA-01427</code></td><td><code>= (SELECT …)</code> zwraca kilka → <code>IN</code></td></tr>
+<tr><td><code>ORA-32039</code></td><td>rekurencja bez listy kolumn</td></tr>
+<tr><td>numer linii i cisza</td><td>brak <code>;</code> → wpisz <code>/</code></td></tr>
+</table>
+<p><a href="#">wszystkie błędy →</a></p></div>
+
+<div class="k"><h3 id="e-check">Przed oddaniem</h3>
+<ul>
+<li><b>Zera:</b> czy elementy bez dopasowań mają być w wyniku?</li>
+<li><b>Remisy:</b> „największy” = wszystkie z maksimum.</li>
+<li><b>NULL-e</b> w kolumnach bez <code>NOT NULL</code>; puste tabele.</li>
+<li><b>Duplikaty:</b> czy JOIN nie mnoży wierszy przed SUM?</li>
+<li><b><code>&gt;</code> vs <code>&gt;=</code></b> zgodnie z treścią.</li>
+<li>Kolumny i sortowanie dokładnie jak w treści.</li>
+</ul>
+<p>Sprawdzaj na własnych wierszach: <code>INSERT …; @zad1; ROLLBACK;</code> <a href="#">szczegóły →</a></p></div>
+
+</div>
+<div class="box">Punktacja: 4 pkt poprawność na <b>dowolnych</b> danych zgodnych ze schematem, 1 pkt elegancja/efektywność. Dane przykładowe są małe i nie łapią przypadków brzegowych.</div>
+
+<!--KAFLE-->
 
 <h2 id="lab">Środowisko w labie: gdzie piszesz, jak uruchamiasz i testujesz</h2>
 
@@ -702,70 +805,6 @@ g <span class="hk">AS</span> (<span class="hk">SELECT</span> receiver, dzien,
 <li>Bez <code>START WITH</code> korzeniem jest każdy wiersz.</li>
 </ul>
 
-<h2 id="laby">Z labów i mikroprojektów</h2>
-
-<p class="mut">Zakres klasówki: „do rekurencji”. Poniżej konstrukcje ze scenariuszy labów, które mogą być potrzebne.</p>
-<h3 id="laby-lab-4-rekurencja">Lab 4: rekurencja</h3>
-<table>
-<tr><th>Konstrukcja</th><th>Przykład z labu (na tabeli emp)</th></tr>
-<tr><td><code>START WITH … CONNECT BY PRIOR …</code>, <code>LEVEL</code></td><td><code>SELECT empno, ename, PRIOR ename AS mgr_ename, LEVEL FROM emp START WITH mgr IS NULL CONNECT BY PRIOR empno = mgr;</code></td></tr>
-<tr><td><code>CONNECT_BY_ROOT</code></td><td><code>SELECT ename, CONNECT_BY_ROOT ename AS menago FROM emp START WITH job = 'MANAGER' CONNECT BY PRIOR empno = mgr;</code></td></tr>
-<tr><td><code>NOCYCLE</code></td><td><code>CONNECT BY NOCYCLE …</code>: bez tego cykl = błąd</td></tr>
-<tr><td><code>LPAD</code> do drzewa</td><td>wcięcia zależne od <code>LEVEL</code></td></tr>
-<tr><td>rekurencyjne <code>WITH nazwa(aliasy) AS (inicjujące UNION ALL poszerzające)</code></td><td><code>WITH t(liczba) AS (SELECT 1 FROM DUAL UNION ALL SELECT liczba+1 FROM t WHERE liczba &lt; 100) SELECT sum(liczba) FROM t;</code></td></tr>
-<tr><td>podwładni przez WITH</td><td><code>WITH sub (empno, ename) AS (SELECT empno, ename FROM emp WHERE ename = 'KING' UNION ALL SELECT emp.empno, emp.ename FROM emp, sub WHERE emp.mgr = sub.empno) SELECT * FROM sub;</code></td></tr>
-<tr><td>domknięcie przechodnie + licznik kroków</td><td><code>WITH path (src, tgt, step) AS (SELECT src, tgt, 1 FROM e UNION ALL SELECT path.src, e.tgt, step+1 FROM path, e WHERE path.tgt = e.src AND step &lt; 5) SELECT DISTINCT src, tgt FROM path;</code> (zadanie z labu: zamiast 5 dać liczbę wierzchołków)</td></tr>
-<tr><td><code>CYCLE … SET … TO … DEFAULT …</code></td><td><code>WITH path (src, tgt) AS (…) CYCLE src, tgt SET cycle_found TO 1 DEFAULT 0 SELECT * FROM path;</code></td></tr>
-</table>
-<p class="mut">Zagadka z labu: co, jeśli start zwróci dwie kopie wiersza (1)? Każda rozwija się osobno, więc w wyniku wszystko jest dwa razy (UNION ALL nie usuwa duplikatów).</p>
-<h3 id="laby-lab-3-agregacja-i-funkcje-okna">Lab 3: agregacja i funkcje okna</h3>
-<p><code>GROUP BY</code>, <code>HAVING</code>, <code>COUNT(*)</code>/<code>COUNT(kol)</code>/<code>COUNT(DISTINCT kol)</code>, <code>MIN/MAX/SUM/AVG</code> (pomijają NULL), <code>COALESCE</code>, <code>f(…) OVER (PARTITION BY … ORDER BY … ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)</code>, <code>n PRECEDING</code>, <code>n FOLLOWING</code>, <code>UNBOUNDED FOLLOWING</code>, <code>CURRENT ROW</code>; zadania z <code>LAG/LEAD</code> (poprzednik/następnik wg pensji).</p>
-<p class="mut">Kolejność wykonania: FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT (tu funkcje okna) → ORDER BY.</p>
-<h3 id="laby-lab-12-podstawy">Lab 1–2: podstawy</h3>
-<p><code>rlwrap -ir sqlplus</code>, <code>@plik</code>, <code>desc tabela</code>, <code>set linesize 200</code>, <code>SELECT table_name FROM user_tables</code>, <code>DISTINCT</code>, <code>LIKE '%A_ER'</code> (<code>%</code> = dowolny ciąg, <code>_</code> = jeden znak), <code>BETWEEN</code>, <code>IN</code>, <code>CREATE TABLE</code> (<code>NOT NULL, UNIQUE, PRIMARY KEY, DEFAULT, CHECK</code>), <code>ALTER TABLE</code>, <code>DROP TABLE</code>, <code>INSERT/UPDATE/DELETE</code>, złączenia i podzapytania (<code>EXISTS</code>, <code>IN</code>, <code>ANY/ALL</code>).</p>
-
-<h3 id="mikro">Z mikroprojektów</h3>
-<ul>
-<li><b>MP1:</b> <code>&amp;</code> w danych → sqlplus gubi wiersz (−1 pkt) → <code>SET DEFINE OFF</code>. Znaczące nazwy tabel i kolumn.</li>
-<li><b>MP3:</b> top-4 na autora: <code>ROW_NUMBER() OVER (PARTITION BY autor ORDER BY …) &lt;= 4</code>. Dzielenie <code>punkty * 1.0 / liczba_autorow</code>. Autorzy bez prac: zewnętrzne złączenie z <code>autor</code> + <code>COALESCE(…, 0)</code>.</li>
-<li><b>MP4:</b> odległość w grafie z cyklami: rekurencja + <code>CYCLE autor SET cykl TO 1 DEFAULT 0</code> + <code>MIN(odleglosc)</code> + <code>LEFT JOIN</code>, żeby nieosiągalni mieli NULL (przykład wyżej). Graf nieskierowany ze złączenia <code>autorstwo a1 JOIN autorstwo a2 ON a1.praca = a2.praca AND a1.autor &lt;&gt; a2.autor</code> (z <code>DISTINCT</code>).</li>
-<li><b>MP5:</b> liczenie ścieżek długości k: zamiast k-krotnego złączenia agreguj po każdym kroku (<code>GROUP BY wierzchołek, SUM(ile)</code>). Duplikaty krawędzi liczą się wielokrotnie, a NULL-e w <code>tgt</code> nie łączą się dalej. Plan: <code>EXPLAIN PLAN FOR …;</code> + <code>SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY());</code>, czas: <code>SET TIMING ON</code>.</li>
-</ul>
-
-<h2 id="triki">Lista kontrolna i triki</h2>
-
-<h3 id="triki-przed-oddaniem-kazdego-zadania">Przed oddaniem każdego zadania</h3>
-<ul>
-<li><b>Puste tabele:</b> co zwróci zapytanie, gdy nie ma wierszy? (<code>MAX</code> z niczego = NULL, <code>COUNT</code> = 0).</li>
-<li><b>Zera:</b> czy elementy bez dopasowań mają się pojawić? „Dla każdego portu” → tak, LEFT JOIN. „Pomiń …” → nie.</li>
-<li><b>NULL-e:</b> kolumny bez <code>NOT NULL</code>. <code>x = NULL</code> nigdy nie jest prawdą, pisz <code>IS NULL</code>. <code>x &lt;&gt; 'a'</code> pomija NULL.</li>
-<li><b>Remisy:</b> „największy” → wszystkie z maksimum, nie <code>FETCH FIRST 1</code>.</li>
-<li><b>Duplikaty:</b> czy JOIN nie zwielokrotnia wierszy przed <code>SUM</code>? (np. JOIN z manifestem i z czymś jeszcze). Czy potrzebny <code>DISTINCT</code>?</li>
-<li><b>Ostre vs nieostre:</b> „ściśle później” = <code>&gt;</code>, „co najwyżej” = <code>&lt;=</code>.</li>
-<li><b>Sortowanie</b> tylko jeśli treść każe, i po tym, co każe (także po kolumnie, której nie wypisujesz, to wolno).</li>
-<li><b>Kolumny:</b> dokładnie te, o które proszą, w sensownej kolejności.</li>
-<li>Plik: nagłówek, <code>;</code> na końcu, brak pustych linii w środku, uruchomiony <code>@zadN</code> bez błędu.</li>
-</ul>
-<h3 id="triki-triki">Triki</h3>
-<ul>
-<li><b>Buduj CTE po kawałku</b> i sprawdzaj każdy: <code>WITH a AS (…), b AS (…) SELECT * FROM a;</code> → potem <code>FROM b</code> itd.</li>
-<li><b>Alias z SELECT w WHERE</b> nie działa. Opakuj: <code>SELECT * FROM (SELECT …, x*2 y FROM t) q WHERE y &gt; 3</code>. W <code>ORDER BY</code> alias działa.</li>
-<li><b>Sortowanie po wyliczeniu, którego nie wypisujesz:</b> <code>ORDER BY SUM(ilosc) DESC</code> przy GROUP BY, bez dodawania kolumny.</li>
-<li><b>Warunek w JOIN zamiast w WHERE</b> przy LEFT JOIN (zob. wzorce).</li>
-<li><b>Agregat z warunkiem:</b> <code>COUNT(CASE WHEN … THEN 1 END)</code>; <code>SUM(CASE …)</code>.</li>
-<li><b>Funkcja okna + GROUP BY</b> w jednym zapytaniu: okno liczy się po grupowaniu, np. <code>SUM(COUNT(*)) OVER ()</code> = suma wszystkich grup.</li>
-<li><b>Udział procentowy:</b> <code>100 * x / SUM(x) OVER ()</code>.</li>
-<li><b>„Każdy element grupy spełnia”:</b> <code>HAVING COUNT(*) = COUNT(CASE WHEN warunek THEN 1 END)</code> albo <code>HAVING MIN(CASE WHEN warunek THEN 1 ELSE 0 END) = 1</code>.</li>
-<li><b>„Istnieje w grupie”:</b> <code>HAVING MAX(CASE WHEN warunek THEN 1 ELSE 0 END) = 1</code>.</li>
-<li><b>Porównanie krotek:</b> <code>WHERE (statek, poczatek) IN (SELECT statek, MAX(poczatek) FROM rejs GROUP BY statek)</code>.</li>
-<li><b>Porównania z ułamkiem</b> pisz bez dzielenia: <code>2*a &gt;= b</code> zamiast <code>a/b &gt;= 0.5</code> (bez dzielenia przez 0).</li>
-<li><b>Daty:</b> <code>DATE '2025-01-01'</code>; <code>d2 - d1</code> = dni; <code>EXTRACT(YEAR FROM d)</code>; <code>TO_CHAR(d, 'YYYY-MM-DD')</code>, <code>TRUNC(d)</code>.</li>
-<li><b>Napisy:</b> <code>||</code>, <code>UPPER/LOWER</code>, <code>SUBSTR(s, od, ile)</code>, <code>LENGTH</code>, <code>TRIM</code>, <code>LIKE</code>.</li>
-<li><b>NVL vs COALESCE:</b> to samo dla dwóch argumentów; <code>COALESCE</code> przyjmuje więcej. <code>GREATEST/LEAST</code>: NULL w argumencie → NULL.</li>
-<li><b>Elegancja (1 pkt):</b> funkcje okna zamiast skorelowanych podzapytań w pętli; sensowne nazwy CTE; brak zbędnych JOIN-ów; jedno przejście zamiast kilku identycznych CTE.</li>
-<li><b>Przy rekurencji</b> przenoś w wierszu wszystko, czego potrzebuje następny krok, zamiast dołączać tabelę ponownie podzapytaniem (Oracle potrafi wtedy zgłosić fałszywy cykl, ORA-32044).</li>
-</ul>
-
 <h2 id="k2324">Klasówka 2023/24 (rejsy)</h2>
 
 <p><code>port(nazwa)</code>, <code>statek(nazwa, ladownosc)</code>, <code>rejs(numer, skad, dokad, poczatek, koniec, statek)</code>, <code>manifest(rejs, towar, ilosc)</code>. Koniec rejsu jest ściśle późniejszy niż początek; rejsy statku nie zachodzą na siebie. Dane: <a href="dane/rejsy-oracle.sql">rejsy-oracle.sql</a>.</p>
@@ -1270,6 +1309,70 @@ poczatki_dni (osoba, dzien, depth) <span class="hk">as</span> (
 p.name = osoba
 <span class="hk">group</span> <span class="hk">by</span> p.name;</code></pre>
 </details>
+
+<h2 id="triki">Lista kontrolna i triki</h2>
+
+<h3 id="triki-przed-oddaniem-kazdego-zadania">Przed oddaniem każdego zadania</h3>
+<ul>
+<li><b>Puste tabele:</b> co zwróci zapytanie, gdy nie ma wierszy? (<code>MAX</code> z niczego = NULL, <code>COUNT</code> = 0).</li>
+<li><b>Zera:</b> czy elementy bez dopasowań mają się pojawić? „Dla każdego portu” → tak, LEFT JOIN. „Pomiń …” → nie.</li>
+<li><b>NULL-e:</b> kolumny bez <code>NOT NULL</code>. <code>x = NULL</code> nigdy nie jest prawdą, pisz <code>IS NULL</code>. <code>x &lt;&gt; 'a'</code> pomija NULL.</li>
+<li><b>Remisy:</b> „największy” → wszystkie z maksimum, nie <code>FETCH FIRST 1</code>.</li>
+<li><b>Duplikaty:</b> czy JOIN nie zwielokrotnia wierszy przed <code>SUM</code>? (np. JOIN z manifestem i z czymś jeszcze). Czy potrzebny <code>DISTINCT</code>?</li>
+<li><b>Ostre vs nieostre:</b> „ściśle później” = <code>&gt;</code>, „co najwyżej” = <code>&lt;=</code>.</li>
+<li><b>Sortowanie</b> tylko jeśli treść każe, i po tym, co każe (także po kolumnie, której nie wypisujesz, to wolno).</li>
+<li><b>Kolumny:</b> dokładnie te, o które proszą, w sensownej kolejności.</li>
+<li>Plik: nagłówek, <code>;</code> na końcu, brak pustych linii w środku, uruchomiony <code>@zadN</code> bez błędu.</li>
+</ul>
+<h3 id="triki-triki">Triki</h3>
+<ul>
+<li><b>Buduj CTE po kawałku</b> i sprawdzaj każdy: <code>WITH a AS (…), b AS (…) SELECT * FROM a;</code> → potem <code>FROM b</code> itd.</li>
+<li><b>Alias z SELECT w WHERE</b> nie działa. Opakuj: <code>SELECT * FROM (SELECT …, x*2 y FROM t) q WHERE y &gt; 3</code>. W <code>ORDER BY</code> alias działa.</li>
+<li><b>Sortowanie po wyliczeniu, którego nie wypisujesz:</b> <code>ORDER BY SUM(ilosc) DESC</code> przy GROUP BY, bez dodawania kolumny.</li>
+<li><b>Warunek w JOIN zamiast w WHERE</b> przy LEFT JOIN (zob. wzorce).</li>
+<li><b>Agregat z warunkiem:</b> <code>COUNT(CASE WHEN … THEN 1 END)</code>; <code>SUM(CASE …)</code>.</li>
+<li><b>Funkcja okna + GROUP BY</b> w jednym zapytaniu: okno liczy się po grupowaniu, np. <code>SUM(COUNT(*)) OVER ()</code> = suma wszystkich grup.</li>
+<li><b>Udział procentowy:</b> <code>100 * x / SUM(x) OVER ()</code>.</li>
+<li><b>„Każdy element grupy spełnia”:</b> <code>HAVING COUNT(*) = COUNT(CASE WHEN warunek THEN 1 END)</code> albo <code>HAVING MIN(CASE WHEN warunek THEN 1 ELSE 0 END) = 1</code>.</li>
+<li><b>„Istnieje w grupie”:</b> <code>HAVING MAX(CASE WHEN warunek THEN 1 ELSE 0 END) = 1</code>.</li>
+<li><b>Porównanie krotek:</b> <code>WHERE (statek, poczatek) IN (SELECT statek, MAX(poczatek) FROM rejs GROUP BY statek)</code>.</li>
+<li><b>Porównania z ułamkiem</b> pisz bez dzielenia: <code>2*a &gt;= b</code> zamiast <code>a/b &gt;= 0.5</code> (bez dzielenia przez 0).</li>
+<li><b>Daty:</b> <code>DATE '2025-01-01'</code>; <code>d2 - d1</code> = dni; <code>EXTRACT(YEAR FROM d)</code>; <code>TO_CHAR(d, 'YYYY-MM-DD')</code>, <code>TRUNC(d)</code>.</li>
+<li><b>Napisy:</b> <code>||</code>, <code>UPPER/LOWER</code>, <code>SUBSTR(s, od, ile)</code>, <code>LENGTH</code>, <code>TRIM</code>, <code>LIKE</code>.</li>
+<li><b>NVL vs COALESCE:</b> to samo dla dwóch argumentów; <code>COALESCE</code> przyjmuje więcej. <code>GREATEST/LEAST</code>: NULL w argumencie → NULL.</li>
+<li><b>Elegancja (1 pkt):</b> funkcje okna zamiast skorelowanych podzapytań w pętli; sensowne nazwy CTE; brak zbędnych JOIN-ów; jedno przejście zamiast kilku identycznych CTE.</li>
+<li><b>Przy rekurencji</b> przenoś w wierszu wszystko, czego potrzebuje następny krok, zamiast dołączać tabelę ponownie podzapytaniem (Oracle potrafi wtedy zgłosić fałszywy cykl, ORA-32044).</li>
+</ul>
+
+<h2 id="laby">Z labów i mikroprojektów</h2>
+
+<p class="mut">Zakres klasówki: „do rekurencji”. Poniżej konstrukcje ze scenariuszy labów, które mogą być potrzebne.</p>
+<h3 id="laby-lab-4-rekurencja">Lab 4: rekurencja</h3>
+<table>
+<tr><th>Konstrukcja</th><th>Przykład z labu (na tabeli emp)</th></tr>
+<tr><td><code>START WITH … CONNECT BY PRIOR …</code>, <code>LEVEL</code></td><td><code>SELECT empno, ename, PRIOR ename AS mgr_ename, LEVEL FROM emp START WITH mgr IS NULL CONNECT BY PRIOR empno = mgr;</code></td></tr>
+<tr><td><code>CONNECT_BY_ROOT</code></td><td><code>SELECT ename, CONNECT_BY_ROOT ename AS menago FROM emp START WITH job = 'MANAGER' CONNECT BY PRIOR empno = mgr;</code></td></tr>
+<tr><td><code>NOCYCLE</code></td><td><code>CONNECT BY NOCYCLE …</code>: bez tego cykl = błąd</td></tr>
+<tr><td><code>LPAD</code> do drzewa</td><td>wcięcia zależne od <code>LEVEL</code></td></tr>
+<tr><td>rekurencyjne <code>WITH nazwa(aliasy) AS (inicjujące UNION ALL poszerzające)</code></td><td><code>WITH t(liczba) AS (SELECT 1 FROM DUAL UNION ALL SELECT liczba+1 FROM t WHERE liczba &lt; 100) SELECT sum(liczba) FROM t;</code></td></tr>
+<tr><td>podwładni przez WITH</td><td><code>WITH sub (empno, ename) AS (SELECT empno, ename FROM emp WHERE ename = 'KING' UNION ALL SELECT emp.empno, emp.ename FROM emp, sub WHERE emp.mgr = sub.empno) SELECT * FROM sub;</code></td></tr>
+<tr><td>domknięcie przechodnie + licznik kroków</td><td><code>WITH path (src, tgt, step) AS (SELECT src, tgt, 1 FROM e UNION ALL SELECT path.src, e.tgt, step+1 FROM path, e WHERE path.tgt = e.src AND step &lt; 5) SELECT DISTINCT src, tgt FROM path;</code> (zadanie z labu: zamiast 5 dać liczbę wierzchołków)</td></tr>
+<tr><td><code>CYCLE … SET … TO … DEFAULT …</code></td><td><code>WITH path (src, tgt) AS (…) CYCLE src, tgt SET cycle_found TO 1 DEFAULT 0 SELECT * FROM path;</code></td></tr>
+</table>
+<p class="mut">Zagadka z labu: co, jeśli start zwróci dwie kopie wiersza (1)? Każda rozwija się osobno, więc w wyniku wszystko jest dwa razy (UNION ALL nie usuwa duplikatów).</p>
+<h3 id="laby-lab-3-agregacja-i-funkcje-okna">Lab 3: agregacja i funkcje okna</h3>
+<p><code>GROUP BY</code>, <code>HAVING</code>, <code>COUNT(*)</code>/<code>COUNT(kol)</code>/<code>COUNT(DISTINCT kol)</code>, <code>MIN/MAX/SUM/AVG</code> (pomijają NULL), <code>COALESCE</code>, <code>f(…) OVER (PARTITION BY … ORDER BY … ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)</code>, <code>n PRECEDING</code>, <code>n FOLLOWING</code>, <code>UNBOUNDED FOLLOWING</code>, <code>CURRENT ROW</code>; zadania z <code>LAG/LEAD</code> (poprzednik/następnik wg pensji).</p>
+<p class="mut">Kolejność wykonania: FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT (tu funkcje okna) → ORDER BY.</p>
+<h3 id="laby-lab-12-podstawy">Lab 1–2: podstawy</h3>
+<p><code>rlwrap -ir sqlplus</code>, <code>@plik</code>, <code>desc tabela</code>, <code>set linesize 200</code>, <code>SELECT table_name FROM user_tables</code>, <code>DISTINCT</code>, <code>LIKE '%A_ER'</code> (<code>%</code> = dowolny ciąg, <code>_</code> = jeden znak), <code>BETWEEN</code>, <code>IN</code>, <code>CREATE TABLE</code> (<code>NOT NULL, UNIQUE, PRIMARY KEY, DEFAULT, CHECK</code>), <code>ALTER TABLE</code>, <code>DROP TABLE</code>, <code>INSERT/UPDATE/DELETE</code>, złączenia i podzapytania (<code>EXISTS</code>, <code>IN</code>, <code>ANY/ALL</code>).</p>
+
+<h3 id="mikro">Z mikroprojektów</h3>
+<ul>
+<li><b>MP1:</b> <code>&amp;</code> w danych → sqlplus gubi wiersz (−1 pkt) → <code>SET DEFINE OFF</code>. Znaczące nazwy tabel i kolumn.</li>
+<li><b>MP3:</b> top-4 na autora: <code>ROW_NUMBER() OVER (PARTITION BY autor ORDER BY …) &lt;= 4</code>. Dzielenie <code>punkty * 1.0 / liczba_autorow</code>. Autorzy bez prac: zewnętrzne złączenie z <code>autor</code> + <code>COALESCE(…, 0)</code>.</li>
+<li><b>MP4:</b> odległość w grafie z cyklami: rekurencja + <code>CYCLE autor SET cykl TO 1 DEFAULT 0</code> + <code>MIN(odleglosc)</code> + <code>LEFT JOIN</code>, żeby nieosiągalni mieli NULL (przykład wyżej). Graf nieskierowany ze złączenia <code>autorstwo a1 JOIN autorstwo a2 ON a1.praca = a2.praca AND a1.autor &lt;&gt; a2.autor</code> (z <code>DISTINCT</code>).</li>
+<li><b>MP5:</b> liczenie ścieżek długości k: zamiast k-krotnego złączenia agreguj po każdym kroku (<code>GROUP BY wierzchołek, SUM(ile)</code>). Duplikaty krawędzi liczą się wielokrotnie, a NULL-e w <code>tgt</code> nie łączą się dalej. Plan: <code>EXPLAIN PLAN FOR …;</code> + <code>SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY());</code>, czas: <code>SET TIMING ON</code>.</li>
+</ul>
 
 <h2 id="inserty">Dane → INSERT</h2>
 
