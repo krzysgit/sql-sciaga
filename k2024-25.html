@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klasówka 2024/25 (firmy) — SQL ściąga</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<div class="bar1"><a class="logo" href="index.html">SQL ściąga</a>
+<div class="szukaj"><input id="q-szukaj" type="search" placeholder="Szukaj (np. 00979, remisy, CYCLE)… skrót /" autocomplete="off"><div id="q-wyniki" class="wyniki"></div></div>
+<a class="druk" href="druk.pdf">druk.pdf</a></div>
+<nav class="bar2"><a href="index.html">Start</a><a href="testowanie.html">Testowanie</a><a href="bledy.html">Błędy</a><a href="oracle-pg.html">Oracle ↔ PG</a><a href="nulle.html">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html" class="akt">Klasówki</a><a href="inserty.html">INSERT</a><a href="piaskownica.html">Piaskownica</a></nav><nav class="bar3"><a href="k2023-24.html">2023/24 rejsy</a><a href="k2024-25.html" class="akt">2024/25 firmy</a><a href="k2025-26.html">2025/26 gry</a></nav>
+</header>
+<div class="uklad"><main>
+<h1>Klasówka 2024/25 (firmy)</h1>
+
+<p><code>Company(name)</code>, <code>Sales(id, seller, buyer, price)</code>, <code>Ownership(company, shareholder, fraction)</code>. W udziałach nie ma cykli, udziały są z przedziału (0, 1], a udziały w jednej firmie sumują się do co najwyżej 1. <span class="mut">Schemat i dane odtworzone ze zrzutu treści: <a href="dane/firmy-oracle.sql">Oracle</a>, <a href="dane/firmy-postgres.sql">Postgres</a>.</span></p>
+<ol>
+<li>Bilans firmy (suma sprzedaży − suma zakupów) dla każdej firmy, malejąco.</li>
+<li>Alfabetycznie: firmy, które sprzedały coś każdemu swojemu udziałowcowi (bez udziałowców → spełnia).</li>
+<li>Alfabetycznie: firmy, których ≤ 3 transakcje kupna stanowią ≥ 90% łącznych wydatków (≤ 3 zakupy → spełnia).</li>
+<li>Dla każdej firmy liczba zakupów co najmniej 2× droższych niż kolejny względem ceny zakup tej firmy (kolejny musi istnieć), malejąco.</li>
+<li>X zależy od Y, jeśli Y ma udziały w X albo w firmie mającej udziały w X itd.; każda zależy od siebie. Transakcja wewnętrzna: sprzedający i kupujący zależą od tej samej firmy. Jaki procent sumy cen wszystkich transakcji stanowią wewnętrzne?</li>
+<li>(*) Zysk: firma zaczyna od bilansu i przekazuje udziałowcom ułamki zgodne z udziałami, oni przekazują dalej itd. Zysk każdej firmy, malejąco.</li>
+</ol>
+<details><summary>Wzorcowe 1</summary><pre><code><span class="hc">-- 2024/25 zad. 1 (Oracle i Postgres bez zmian)</span>
+<span class="hc">-- Każda transakcja daje +price sprzedającemu i -price kupującemu (UNION ALL dwóch kierunków).</span>
+<span class="hc">-- LEFT JOIN + COALESCE: firma bez transakcji ma bilans 0.</span>
+<span class="hk">SELECT</span> c.name, <span class="hf">COALESCE</span>(<span class="hf">SUM</span>(x.kwota), <span class="hn">0</span>) bilans
+<span class="hk">FROM</span> Company c <span class="hk">LEFT</span> <span class="hk">JOIN</span> (
+  <span class="hk">SELECT</span> seller firma, price kwota <span class="hk">FROM</span> Sales
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> buyer, -price <span class="hk">FROM</span> Sales) x <span class="hk">ON</span> x.firma = c.name
+<span class="hk">GROUP</span> <span class="hk">BY</span> c.name
+<span class="hk">ORDER</span> <span class="hk">BY</span> bilans <span class="hk">DESC</span>;</code></pre></details>
+<details><summary>Wzorcowe 2</summary><pre><code><span class="hc">-- 2024/25 zad. 2 (Oracle i Postgres bez zmian)</span>
+<span class="hc">-- „Sprzedała każdemu udziałowcowi” = nie istnieje udziałowiec, któremu nic nie sprzedała</span>
+<span class="hc">-- (podwójne NOT EXISTS). Firma bez udziałowców przechodzi sama.</span>
+<span class="hk">SELECT</span> c.name
+<span class="hk">FROM</span> Company c
+<span class="hk">WHERE</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (
+  <span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> Ownership o
+  <span class="hk">WHERE</span> o.company = c.name <span class="hk">AND</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (
+    <span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> Sales s <span class="hk">WHERE</span> s.seller = c.name <span class="hk">AND</span> s.buyer = o.shareholder))
+<span class="hk">ORDER</span> <span class="hk">BY</span> c.name;</code></pre></details>
+<details><summary>Wzorcowe 3</summary><pre><code><span class="hc">-- 2024/25 zad. 3 (Oracle i Postgres bez zmian)</span>
+<span class="hc">-- k: zakupy każdej firmy z numerem w rankingu cen (rn) i sumą wszystkich wydatków (total).</span>
+<span class="hc">-- Warunek: 3 najdroższe zakupy &gt;= 90% wydatków. Przy remisach cen ROW_NUMBER wybiera</span>
+<span class="hc">-- dowolne z równych, ale suma jest ta sama. Firma bez zakupów: 0 &gt;= 0, więc przechodzi.</span>
+<span class="hk">WITH</span> k <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> buyer, price,
+         <span class="hf">ROW_NUMBER</span>() <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> buyer <span class="hk">ORDER</span> <span class="hk">BY</span> price <span class="hk">DESC</span>) rn,
+         <span class="hf">SUM</span>(price) <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> buyer) total
+  <span class="hk">FROM</span> Sales)
+<span class="hk">SELECT</span> c.name
+<span class="hk">FROM</span> Company c <span class="hk">LEFT</span> <span class="hk">JOIN</span> k <span class="hk">ON</span> k.buyer = c.name
+<span class="hk">GROUP</span> <span class="hk">BY</span> c.name
+<span class="hk">HAVING</span> <span class="hf">COALESCE</span>(<span class="hf">SUM</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> k.rn &lt;= <span class="hn">3</span> <span class="hk">THEN</span> k.price <span class="hk">END</span>), <span class="hn">0</span>) &gt;= <span class="hn">0.9</span> * <span class="hf">COALESCE</span>(<span class="hf">MAX</span>(k.total), <span class="hn">0</span>)
+<span class="hk">ORDER</span> <span class="hk">BY</span> c.name;</code></pre></details>
+<details><summary>Wzorcowe 4</summary><pre><code><span class="hc">-- 2024/25 zad. 4 (Oracle i Postgres bez zmian)</span>
+<span class="hc">-- „Kolejny względem ceny” = następny na liście zakupów posortowanej malejąco po cenie (LEAD).</span>
+<span class="hc">-- Ostatni zakup ma nast = NULL, więc warunek jest fałszywy (kolejny musi istnieć).</span>
+<span class="hc">-- COUNT(CASE …) + LEFT JOIN: firma bez takich zakupów ma 0.</span>
+<span class="hk">WITH</span> k <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> buyer, price,
+         <span class="hf">LEAD</span>(price) <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> buyer <span class="hk">ORDER</span> <span class="hk">BY</span> price <span class="hk">DESC</span>) nast
+  <span class="hk">FROM</span> Sales)
+<span class="hk">SELECT</span> c.name, <span class="hf">COUNT</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> k.price &gt;= <span class="hn">2</span> * k.nast <span class="hk">THEN</span> <span class="hn">1</span> <span class="hk">END</span>) ile
+<span class="hk">FROM</span> Company c <span class="hk">LEFT</span> <span class="hk">JOIN</span> k <span class="hk">ON</span> k.buyer = c.name
+<span class="hk">GROUP</span> <span class="hk">BY</span> c.name
+<span class="hk">ORDER</span> <span class="hk">BY</span> ile <span class="hk">DESC</span>;</code></pre></details>
+<details><summary>Wzorcowe 5</summary><pre><code><span class="hc">-- 2024/25 zad. 5 (Oracle; w Postgresie: WITH RECURSIVE zal ...)</span>
+<span class="hc">-- zal(firma, od): firma jest zależna od „od”. Start: każda od siebie. Krok: jeśli firma</span>
+<span class="hc">-- zależy od „od” i jest udziałowcem o.company, to o.company też zależy od „od”.</span>
+<span class="hc">-- Kończy się, bo udziały nie mają cykli.</span>
+<span class="hc">-- w: transakcje, których obie strony zależą od wspólnej firmy (DISTINCT, bo wspólnych</span>
+<span class="hc">-- firm może być kilka). Brak transakcji: SUM(price) = NULL, wynik NULL (bez dzielenia przez 0).</span>
+<span class="hk">WITH</span> zal (firma, od) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> name, name <span class="hk">FROM</span> Company
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> o.company, z.od
+  <span class="hk">FROM</span> zal z <span class="hk">JOIN</span> Ownership o <span class="hk">ON</span> o.shareholder = z.firma),
+w <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> <span class="hk">DISTINCT</span> s.id
+  <span class="hk">FROM</span> Sales s
+  <span class="hk">JOIN</span> zal a <span class="hk">ON</span> a.firma = s.seller
+  <span class="hk">JOIN</span> zal b <span class="hk">ON</span> b.firma = s.buyer <span class="hk">AND</span> b.od = a.od)
+<span class="hk">SELECT</span> <span class="hn">100</span> * <span class="hf">SUM</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> w.id <span class="hk">IS</span> <span class="hk">NOT</span> <span class="hk">NULL</span> <span class="hk">THEN</span> s.price <span class="hk">ELSE</span> <span class="hn">0</span> <span class="hk">END</span>) / <span class="hf">SUM</span>(s.price) procent
+<span class="hk">FROM</span> Sales s <span class="hk">LEFT</span> <span class="hk">JOIN</span> w <span class="hk">ON</span> w.id = s.id;</code></pre></details>
+<details><summary>Wzorcowe 6</summary><pre><code><span class="hc">-- 2024/25 zad. 6 (Oracle; w Postgresie: WITH RECURSIVE bil AS ...)</span>
+<span class="hc">-- prze(firma, kwota): kwoty, które trafiają do firmy. Start: własny bilans.</span>
+<span class="hc">-- Krok: kwota trafiająca do o.company przechodzi dalej do jej udziałowca w proporcji fraction.</span>
+<span class="hc">-- Suma kwot = wszystko, co firma dostała (z bilansem). Zysk = to, co jej zostaje po</span>
+<span class="hc">-- przekazaniu udziałowcom: suma * (1 - suma udziałów w tej firmie).</span>
+<span class="hk">WITH</span> bil <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> c.name, <span class="hf">COALESCE</span>(<span class="hf">SUM</span>(x.kwota), <span class="hn">0</span>) bilans
+  <span class="hk">FROM</span> Company c <span class="hk">LEFT</span> <span class="hk">JOIN</span> (
+    <span class="hk">SELECT</span> seller firma, price kwota <span class="hk">FROM</span> Sales
+    <span class="hk">UNION</span> <span class="hk">ALL</span>
+    <span class="hk">SELECT</span> buyer, -price <span class="hk">FROM</span> Sales) x <span class="hk">ON</span> x.firma = c.name
+  <span class="hk">GROUP</span> <span class="hk">BY</span> c.name),
+prze (firma, kwota) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> name, bilans <span class="hk">FROM</span> bil
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> o.shareholder, p.kwota * o.fraction
+  <span class="hk">FROM</span> prze p <span class="hk">JOIN</span> Ownership o <span class="hk">ON</span> o.company = p.firma),
+rozdane <span class="hk">AS</span> (<span class="hk">SELECT</span> company, <span class="hf">SUM</span>(fraction) f <span class="hk">FROM</span> Ownership <span class="hk">GROUP</span> <span class="hk">BY</span> company)
+<span class="hk">SELECT</span> p.firma, <span class="hf">SUM</span>(p.kwota) * (<span class="hn">1</span> - <span class="hf">COALESCE</span>(<span class="hf">MAX</span>(r.f), <span class="hn">0</span>)) zysk
+<span class="hk">FROM</span> prze p <span class="hk">LEFT</span> <span class="hk">JOIN</span> rozdane r <span class="hk">ON</span> r.company = p.firma
+<span class="hk">GROUP</span> <span class="hk">BY</span> p.firma
+<span class="hk">ORDER</span> <span class="hk">BY</span> zysk <span class="hk">DESC</span>;</code></pre></details>
+
+
+<div class="nawig"><a href="k2023-24.html"><small>← poprzednia</small>2023/24 rejsy</a><a href="k2025-26.html" style="text-align:right"><small>następna →</small>2025/26 gry</a></div>
+</main></div>
+<script src="szukaj.js"></script>
+<script src="wspolne.js"></script>
+</body>
+</html>

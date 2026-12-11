@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CONNECT BY (tylko Oracle) — SQL ściąga</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<div class="bar1"><a class="logo" href="index.html">SQL ściąga</a>
+<div class="szukaj"><input id="q-szukaj" type="search" placeholder="Szukaj (np. 00979, remisy, CYCLE)… skrót /" autocomplete="off"><div id="q-wyniki" class="wyniki"></div></div>
+<a class="druk" href="druk.pdf">druk.pdf</a></div>
+<nav class="bar2"><a href="index.html">Start</a><a href="testowanie.html">Testowanie</a><a href="bledy.html">Błędy</a><a href="oracle-pg.html">Oracle ↔ PG</a><a href="nulle.html">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html" class="akt">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a><a href="piaskownica.html">Piaskownica</a></nav><nav class="bar3"><a href="rekurencja.html">Składnia i lista kontrolna</a><a href="rekurencja-przyklady.html">Przykłady</a><a href="connect-by.html" class="akt">CONNECT BY</a></nav>
+</header>
+<div class="uklad"><main>
+<h1>CONNECT BY (tylko Oracle)</h1>
+
+<pre data-t="rejsy-ora"><code><span class="hk">SELECT</span> numer, <span class="hk">LEVEL</span>, <span class="hk">PRIOR</span> numer poprzedni,
+       <span class="hf">CONNECT_BY_ROOT</span> numer start_rejs,
+       <span class="hf">SYS_CONNECT_BY_PATH</span>(dokad, <span class="hs">'/'</span>) trasa
+<span class="hk">FROM</span> rejs
+<span class="hk">START</span> <span class="hk">WITH</span> numer = <span class="hn">111</span>                                 <span class="hc">-- korzenie</span>
+<span class="hk">CONNECT</span> <span class="hk">BY</span> <span class="hk">NOCYCLE</span> skad = <span class="hk">PRIOR</span> dokad <span class="hk">AND</span> poczatek &gt; <span class="hk">PRIOR</span> koniec;</code></pre>
+<ul>
+<li><code>PRIOR kol</code> to wartość z wiersza-<b>rodzica</b>, a kolumna bez PRIOR pochodzi z dziecka. <code>CONNECT BY PRIOR empno = mgr</code> oznacza, że dzieckiem jest ten, którego <code>mgr</code> = <code>empno</code> rodzica.</li>
+<li><code>LEVEL</code>: głębokość (korzeń = 1). <code>CONNECT_BY_ROOT kol</code>: wartość z korzenia. <code>SYS_CONNECT_BY_PATH(kol, '/')</code>: ścieżka.</li>
+<li><code>NOCYCLE</code>: nie zgłasza błędu przy cyklu (<code>CONNECT_BY_ISCYCLE</code> = 1 w wierszu zamykającym cykl). <code>CONNECT_BY_ISLEAF</code>: liść.</li>
+<li><code>WHERE</code> filtruje <b>po</b> zbudowaniu drzewa. Warunek w <code>CONNECT BY</code> obcina całe poddrzewa.</li>
+<li><code>ORDER SIBLINGS BY kol</code> sortuje rodzeństwo, zachowując drzewo. Wcięcia: <code>LPAD(' ', 2*(LEVEL-1)) || ename</code>.</li>
+<li>Bez <code>START WITH</code> korzeniem jest każdy wiersz.</li>
+</ul>
+
+
+<div class="nawig"><a href="rekurencja-przyklady.html"><small>← poprzednia</small>Przykłady</a><a href="laby.html" style="text-align:right"><small>następna →</small>Laby i mikroprojekty</a></div>
+</main></div>
+<script src="szukaj.js"></script>
+<script src="wspolne.js"></script>
+</body>
+</html>

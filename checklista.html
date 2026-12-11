@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lista kontrolna i triki — SQL ściąga</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<div class="bar1"><a class="logo" href="index.html">SQL ściąga</a>
+<div class="szukaj"><input id="q-szukaj" type="search" placeholder="Szukaj (np. 00979, remisy, CYCLE)… skrót /" autocomplete="off"><div id="q-wyniki" class="wyniki"></div></div>
+<a class="druk" href="druk.pdf">druk.pdf</a></div>
+<nav class="bar2"><a href="index.html">Start</a><a href="testowanie.html">Testowanie</a><a href="bledy.html">Błędy</a><a href="oracle-pg.html">Oracle ↔ PG</a><a href="nulle.html">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html" class="akt">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a><a href="piaskownica.html">Piaskownica</a></nav>
+</header>
+<div class="uklad"><main>
+<h1>Lista kontrolna i triki</h1>
+
+<h3 id="triki-przed-oddaniem-kazdego-zadania">Przed oddaniem każdego zadania</h3>
+<ul>
+<li><b>Puste tabele:</b> co zwróci zapytanie, gdy nie ma wierszy? (<code>MAX</code> z niczego = NULL, <code>COUNT</code> = 0).</li>
+<li><b>Zera:</b> czy elementy bez dopasowań mają się pojawić? „Dla każdego portu” → tak, LEFT JOIN. „Pomiń …” → nie.</li>
+<li><b>NULL-e:</b> kolumny bez <code>NOT NULL</code>. <code>x = NULL</code> nigdy nie jest prawdą, pisz <code>IS NULL</code>. <code>x &lt;&gt; 'a'</code> pomija NULL.</li>
+<li><b>Remisy:</b> „największy” → wszystkie z maksimum, nie <code>FETCH FIRST 1</code>.</li>
+<li><b>Duplikaty:</b> czy JOIN nie zwielokrotnia wierszy przed <code>SUM</code>? (np. JOIN z manifestem i z czymś jeszcze). Czy potrzebny <code>DISTINCT</code>?</li>
+<li><b>Ostre vs nieostre:</b> „ściśle później” = <code>&gt;</code>, „co najwyżej” = <code>&lt;=</code>.</li>
+<li><b>Sortowanie</b> tylko jeśli treść każe, i po tym, co każe (także po kolumnie, której nie wypisujesz, to wolno).</li>
+<li><b>Kolumny:</b> dokładnie te, o które proszą, w sensownej kolejności.</li>
+<li>Plik: nagłówek, <code>;</code> na końcu, brak pustych linii w środku, uruchomiony <code>@zadN</code> bez błędu.</li>
+</ul>
+<h3 id="triki-triki">Triki</h3>
+<ul>
+<li><b>Buduj CTE po kawałku</b> i sprawdzaj każdy: <code>WITH a AS (…), b AS (…) SELECT * FROM a;</code> → potem <code>FROM b</code> itd.</li>
+<li><b>Alias z SELECT w WHERE</b> nie działa. Opakuj: <code>SELECT * FROM (SELECT …, x*2 y FROM t) q WHERE y &gt; 3</code>. W <code>ORDER BY</code> alias działa.</li>
+<li><b>Sortowanie po wyliczeniu, którego nie wypisujesz:</b> <code>ORDER BY SUM(ilosc) DESC</code> przy GROUP BY, bez dodawania kolumny.</li>
+<li><b>Warunek w JOIN zamiast w WHERE</b> przy LEFT JOIN (zob. wzorce).</li>
+<li><b>Agregat z warunkiem:</b> <code>COUNT(CASE WHEN … THEN 1 END)</code>; <code>SUM(CASE …)</code>. PG ma też <code>COUNT(*) FILTER (WHERE …)</code>.</li>
+<li><b>Funkcja okna + GROUP BY</b> w jednym zapytaniu: okno liczy się po grupowaniu, np. <code>SUM(COUNT(*)) OVER ()</code> = suma wszystkich grup.</li>
+<li><b>Udział procentowy:</b> <code>100 * x / SUM(x) OVER ()</code>.</li>
+<li><b>„Każdy element grupy spełnia”:</b> <code>HAVING COUNT(*) = COUNT(CASE WHEN warunek THEN 1 END)</code> albo <code>HAVING MIN(CASE WHEN warunek THEN 1 ELSE 0 END) = 1</code>.</li>
+<li><b>„Istnieje w grupie”:</b> <code>HAVING MAX(CASE WHEN warunek THEN 1 ELSE 0 END) = 1</code>.</li>
+<li><b>Porównanie krotek:</b> <code>WHERE (statek, poczatek) IN (SELECT statek, MAX(poczatek) FROM rejs GROUP BY statek)</code>.</li>
+<li><b>Dzielenie w PG</b> na liczbach całkowitych obcina. Mnóż przez <code>1.0</code> albo porównuj bez dzielenia (<code>2*a &gt;= b</code>).</li>
+<li><b>Daty:</b> <code>DATE '2025-01-01'</code> działa w obu; <code>d2 - d1</code> = dni; <code>EXTRACT(YEAR FROM d)</code> w obu; Oracle: <code>TO_CHAR(d, 'YYYY-MM-DD')</code>, <code>TRUNC(d)</code>.</li>
+<li><b>Napisy:</b> <code>||</code>, <code>UPPER/LOWER</code>, <code>SUBSTR(s, od, ile)</code>, <code>LENGTH</code>, <code>TRIM</code>, <code>LIKE</code>.</li>
+<li><b>NVL vs COALESCE:</b> pisz <code>COALESCE</code> (działa w obu). <code>GREATEST/LEAST</code> też są w obu (uwaga: w Oracle NULL w argumencie → NULL).</li>
+<li><b>Elegancja (1 pkt):</b> funkcje okna zamiast skorelowanych podzapytań w pętli; sensowne nazwy CTE; brak zbędnych JOIN-ów; jedno przejście zamiast kilku identycznych CTE.</li>
+<li><b>Przy rekurencji</b> przenoś w wierszu wszystko, czego potrzebuje następny krok, zamiast dołączać tabelę ponownie podzapytaniem (Oracle potrafi wtedy zgłosić fałszywy cykl, ORA-32044).</li>
+</ul>
+
+
+<div class="nawig"><a href="laby.html"><small>← poprzednia</small>Laby i mikroprojekty</a><a href="k2023-24.html" style="text-align:right"><small>następna →</small>2023/24 rejsy</a></div>
+</main><aside class="spis"><b>Na tej stronie</b><a href="#triki-przed-oddaniem-kazdego-zadania">Przed oddaniem każdego zadania</a><a href="#triki-triki">Triki</a></aside></div>
+<script src="szukaj.js"></script>
+<script src="wspolne.js"></script>
+</body>
+</html>

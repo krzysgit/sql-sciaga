@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Błędy i komunikaty — SQL ściąga</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<div class="bar1"><a class="logo" href="index.html">SQL ściąga</a>
+<div class="szukaj"><input id="q-szukaj" type="search" placeholder="Szukaj (np. 00979, remisy, CYCLE)… skrót /" autocomplete="off"><div id="q-wyniki" class="wyniki"></div></div>
+<a class="druk" href="druk.pdf">druk.pdf</a></div>
+<nav class="bar2"><a href="index.html">Start</a><a href="testowanie.html">Testowanie</a><a href="bledy.html" class="akt">Błędy</a><a href="oracle-pg.html">Oracle ↔ PG</a><a href="nulle.html">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a><a href="piaskownica.html">Piaskownica</a></nav>
+</header>
+<div class="uklad"><main>
+<h1>Błędy i komunikaty</h1>
+
+<p class="mut">Komunikaty z Oracle 23. Oracle w labie to <b>21c</b>: ma czasem inny tekst przy tym samym kodzie, a w dwóch pierwszych wierszach zamiast nowych kodów daje <code>ORA-00933: SQL command not properly ended</code>. Szukaj po numerze.</p>
+<table>
+<tr><th>Komunikat</th><th>Przyczyna</th><th>Poprawka</th></tr>
+<tr><td><code>ORA-03048 … 'AS'</code> / <code>ORA-00933</code></td><td><code>FROM rejs AS r</code> albo <code>(SELECT …) AS x</code></td><td>alias tabeli bez <code>AS</code>: <code>FROM rejs r</code> (w kolumnach <code>AS</code> wolno)</td></tr>
+<tr><td><code>ORA-03049 … 'LIMIT'</code> / <code>ORA-00933</code></td><td><code>LIMIT</code> nie istnieje w Oracle</td><td><code>FETCH FIRST 5 ROWS ONLY</code> (działa też w Postgresie)</td></tr>
+<tr><td><code>ORA-00937: not a single-group group function</code><br>PG: <code>must appear in the GROUP BY clause</code></td><td>agregat i zwykła kolumna bez <code>GROUP BY</code></td><td>dopisz <code>GROUP BY statek</code></td></tr>
+<tr><td><code>ORA-00979: not a GROUP BY expression</code> (Oracle 23: <code>"SKAD": must appear in the GROUP BY clause</code>)</td><td>kolumna w SELECT/HAVING/ORDER BY, której nie ma w GROUP BY</td><td>dodaj do GROUP BY albo opakuj w <code>MAX()</code></td></tr>
+<tr><td><code>ORA-00904: "N": invalid identifier</code><br>PG: <code>column "n" does not exist</code></td><td>alias z SELECT użyty w WHERE/GROUP BY albo literówka; też <code>"Ceres"</code> w cudzysłowie podwójnym</td><td>opakuj w podzapytanie/CTE; napisy w <code>'apostrofach'</code></td></tr>
+<tr><td><code>ORA-00918: column ambiguously specified</code><br>PG: <code>column reference "nazwa" is ambiguous</code></td><td>ta sama nazwa kolumny w dwóch tabelach</td><td>prefiks: <code>s.nazwa</code></td></tr>
+<tr><td><code>ORA-01427: single-row subquery returns more than one row</code></td><td><code>= (SELECT …)</code> zwraca kilka wierszy</td><td><code>IN (SELECT …)</code> albo popraw warunek</td></tr>
+<tr><td><code>ORA-30483: window functions are not allowed here</code><br>PG: <code>window functions are not allowed in WHERE</code></td><td><code>ROW_NUMBER()</code> w WHERE</td><td>policz w podzapytaniu, filtruj piętro wyżej</td></tr>
+<tr><td><code>ORA-00936: missing expression</code></td><td>przecinek przed FROM, puste miejsce po operatorze, <code>SELECT , x</code></td><td>sprawdź przecinki w okolicy pozycji z gwiazdką</td></tr>
+<tr><td><code>ORA-00907: missing right parenthesis</code></td><td>niezamknięty nawias albo coś niedozwolonego w nawiasie (np. <code>AS</code> przy aliasie podzapytania, <code>ORDER BY</code> w podzapytaniu IN)</td><td>policz nawiasy</td></tr>
+<tr><td><code>ORA-00923: FROM keyword not found where expected</code></td><td>brak przecinka między kolumnami, alias ze spacją, <code>SELECT 1</code> bez <code>FROM dual</code> (stary Oracle)</td><td>przecinki / <code>FROM dual</code></td></tr>
+<tr><td><code>ORA-01722: invalid number</code></td><td>porównanie liczby z napisem nie-liczbowym</td><td>sprawdź typy kolumn (<code>DESC tabela</code>)</td></tr>
+<tr><td><code>ORA-01476: divisor is equal to zero</code><br>PG: <code>division by zero</code></td><td>dzielenie przez 0</td><td><code>x / NULLIF(y, 0)</code></td></tr>
+<tr><td><code>ORA-01436: CONNECT BY loop in user data</code></td><td>cykl w CONNECT BY</td><td><code>CONNECT BY NOCYCLE</code></td></tr>
+<tr><td>PG: <code>operator does not exist: date - bigint</code></td><td><code>dzien - ROW_NUMBER() OVER (…)</code> (wynik ROW_NUMBER to bigint)</td><td><code>dzien - (ROW_NUMBER() OVER (…))::int</code></td></tr>
+<tr><td><code>ORA-01756: quoted string not properly terminated</code></td><td>apostrof w napisie</td><td><code>'Tom''s'</code></td></tr>
+<tr><td><code>ORA-00955: name is already used</code></td><td>CREATE TABLE drugi raz</td><td><a href="testowanie.html#drop">DROP TABLE</a></td></tr>
+<tr><td><code>ORA-00942: table or view does not exist</code></td><td>brak tabeli / literówka / dane niezaładowane</td><td><code>SELECT table_name FROM user_tables;</code></td></tr>
+<tr><td><code>ORA-32039: missing column alias list in recursive WITH</code></td><td>Oracle: <code>WITH t AS (… UNION ALL … FROM t)</code></td><td><code>WITH t(x, y) AS</code></td></tr>
+<tr><td><code>ORA-32040: missing UNION ALL in recursive WITH</code></td><td>Oracle: <code>UNION</code> w rekurencji</td><td><code>UNION ALL</code></td></tr>
+<tr><td><code>ORA-32044: cycle detected while executing recursive WITH</code></td><td>rekurencja wraca do tego samego wiersza</td><td>warunek stopu albo <code>CYCLE</code>, zob. <a href="rekurencja-przyklady.html#rek-cykl">cykle</a></td></tr>
+<tr><td>zapytanie wisi / nie kończy się (PG, SQLite; Oracle też, gdy w wierszu jest licznik)</td><td>rekurencja bez warunku stopu, cykl w grafie, albo wykładniczo wiele ścieżek</td><td>Ctrl+C; <a href="rekurencja-przyklady.html#rek-cykl">CYCLE / UNION / licznik ≤ liczba wierzchołków</a></td></tr>
+<tr><td><code>ORA-32486: unsupported operation in recursive branch</code><br>PG: <code>aggregate functions are not allowed in a recursive query's recursive term</code></td><td><code>MAX/COUNT/DISTINCT/GROUP BY</code> w kroku rekurencji</td><td>agreguj dopiero w końcowym SELECT</td></tr>
+<tr><td>PG: <code>relation "t" does not exist</code></td><td>brak <code>RECURSIVE</code></td><td><code>WITH RECURSIVE t(…) AS</code></td></tr>
+<tr><td>PG: <code>recursive query "p" column 2 has type character varying(20) in non-recursive term but type character varying overall</code></td><td>doklejasz napis w kroku, a start ma typ kolumny</td><td>w starcie <code>CAST(skad AS VARCHAR(1000))</code> albo <code>skad::text</code></td></tr>
+<tr><td>sqlplus: <code>Enter value for …</code></td><td><code>&amp;</code> w napisie</td><td><code>SET DEFINE OFF</code></td></tr>
+<tr><td>sqlplus: numer linii i czekanie</td><td>brak <code>;</code> na końcu</td><td><code>/</code> wykonuje, <code>.</code> porzuca</td></tr>
+<tr><td>sqlplus: <code>SP2-…</code> w środku zapytania</td><td>pusta linia w środku zapytania</td><td>usuń pustą linię albo <code>SET SQLBLANKLINES ON</code></td></tr>
+</table>
+
+
+<div class="nawig"><a href="testowanie.html"><small>← poprzednia</small>Testowanie</a><a href="oracle-pg.html" style="text-align:right"><small>następna →</small>Oracle ↔ Postgres</a></div>
+</main></div>
+<script src="szukaj.js"></script>
+<script src="wspolne.js"></script>
+</body>
+</html>

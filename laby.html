@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Z labów i mikroprojektów — SQL ściąga</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<div class="bar1"><a class="logo" href="index.html">SQL ściąga</a>
+<div class="szukaj"><input id="q-szukaj" type="search" placeholder="Szukaj (np. 00979, remisy, CYCLE)… skrót /" autocomplete="off"><div id="q-wyniki" class="wyniki"></div></div>
+<a class="druk" href="druk.pdf">druk.pdf</a></div>
+<nav class="bar2"><a href="index.html">Start</a><a href="testowanie.html">Testowanie</a><a href="bledy.html">Błędy</a><a href="oracle-pg.html">Oracle ↔ PG</a><a href="nulle.html">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html" class="akt">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a><a href="piaskownica.html">Piaskownica</a></nav>
+</header>
+<div class="uklad"><main>
+<h1>Z labów i mikroprojektów</h1>
+
+<p class="mut">Zakres klasówki: „do rekurencji”. Poniżej konstrukcje ze scenariuszy labów, które mogą być potrzebne.</p>
+<h3 id="laby-lab-4-rekurencja">Lab 4: rekurencja</h3>
+<table>
+<tr><th>Konstrukcja</th><th>Przykład z labu (na tabeli emp)</th></tr>
+<tr><td><code>START WITH … CONNECT BY PRIOR …</code>, <code>LEVEL</code></td><td><code>SELECT empno, ename, PRIOR ename AS mgr_ename, LEVEL FROM emp START WITH mgr IS NULL CONNECT BY PRIOR empno = mgr;</code></td></tr>
+<tr><td><code>CONNECT_BY_ROOT</code></td><td><code>SELECT ename, CONNECT_BY_ROOT ename AS menago FROM emp START WITH job = 'MANAGER' CONNECT BY PRIOR empno = mgr;</code></td></tr>
+<tr><td><code>NOCYCLE</code></td><td><code>CONNECT BY NOCYCLE …</code>: bez tego cykl = błąd</td></tr>
+<tr><td><code>LPAD</code> do drzewa</td><td>wcięcia zależne od <code>LEVEL</code></td></tr>
+<tr><td>rekurencyjne <code>WITH nazwa(aliasy) AS (inicjujące UNION ALL poszerzające)</code></td><td><code>WITH t(liczba) AS (SELECT 1 FROM DUAL UNION ALL SELECT liczba+1 FROM t WHERE liczba &lt; 100) SELECT sum(liczba) FROM t;</code></td></tr>
+<tr><td>podwładni przez WITH</td><td><code>WITH sub (empno, ename) AS (SELECT empno, ename FROM emp WHERE ename = 'KING' UNION ALL SELECT emp.empno, emp.ename FROM emp, sub WHERE emp.mgr = sub.empno) SELECT * FROM sub;</code></td></tr>
+<tr><td>domknięcie przechodnie + licznik kroków</td><td><code>WITH path (src, tgt, step) AS (SELECT src, tgt, 1 FROM e UNION ALL SELECT path.src, e.tgt, step+1 FROM path, e WHERE path.tgt = e.src AND step &lt; 5) SELECT DISTINCT src, tgt FROM path;</code> (zadanie z labu: zamiast 5 dać liczbę wierzchołków)</td></tr>
+<tr><td><code>CYCLE … SET … TO … DEFAULT …</code></td><td><code>WITH path (src, tgt) AS (…) CYCLE src, tgt SET cycle_found TO 1 DEFAULT 0 SELECT * FROM path;</code></td></tr>
+</table>
+<p class="mut">Zagadka z labu: co, jeśli start zwróci dwie kopie wiersza (1)? Każda rozwija się osobno, więc w wyniku wszystko jest dwa razy (UNION ALL nie usuwa duplikatów).</p>
+<h3 id="laby-lab-3-agregacja-i-funkcje-okna">Lab 3: agregacja i funkcje okna</h3>
+<p><code>GROUP BY</code>, <code>HAVING</code>, <code>COUNT(*)</code>/<code>COUNT(kol)</code>/<code>COUNT(DISTINCT kol)</code>, <code>MIN/MAX/SUM/AVG</code> (pomijają NULL), <code>COALESCE</code>, <code>f(…) OVER (PARTITION BY … ORDER BY … ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)</code>, <code>n PRECEDING</code>, <code>n FOLLOWING</code>, <code>UNBOUNDED FOLLOWING</code>, <code>CURRENT ROW</code>; zadania z <code>LAG/LEAD</code> (poprzednik/następnik wg pensji).</p>
+<p class="mut">Kolejność wykonania: FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT (tu funkcje okna) → ORDER BY.</p>
+<h3 id="laby-lab-12-podstawy">Lab 1–2: podstawy</h3>
+<p><code>rlwrap -ir sqlplus</code>, <code>@plik</code>, <code>desc tabela</code>, <code>set linesize 200</code>, <code>SELECT table_name FROM user_tables</code>, <code>DISTINCT</code>, <code>LIKE '%A_ER'</code> (<code>%</code> = dowolny ciąg, <code>_</code> = jeden znak), <code>BETWEEN</code>, <code>IN</code>, <code>CREATE TABLE</code> (<code>NOT NULL, UNIQUE, PRIMARY KEY, DEFAULT, CHECK</code>), <code>ALTER TABLE</code>, <code>DROP TABLE</code>, <code>INSERT/UPDATE/DELETE</code>, złączenia i podzapytania (<code>EXISTS</code>, <code>IN</code>, <code>ANY/ALL</code>).</p>
+
+<h3 id="mikro">Z mikroprojektów</h3>
+<ul>
+<li><b>MP1:</b> <code>&amp;</code> w danych → sqlplus gubi wiersz (−1 pkt) → <code>SET DEFINE OFF</code>. Znaczące nazwy tabel i kolumn.</li>
+<li><b>MP3:</b> top-4 na autora: <code>ROW_NUMBER() OVER (PARTITION BY autor ORDER BY …) &lt;= 4</code>. Dzielenie <code>punkty * 1.0 / liczba_autorow</code>. Autorzy bez prac: zewnętrzne złączenie z <code>autor</code> + <code>COALESCE(…, 0)</code>.</li>
+<li><b>MP4:</b> odległość w grafie z cyklami: rekurencja + <code>CYCLE autor SET cykl TO 1 DEFAULT 0</code> + <code>MIN(odleglosc)</code> + <code>LEFT JOIN</code>, żeby nieosiągalni mieli NULL (przykład wyżej). Graf nieskierowany ze złączenia <code>autorstwo a1 JOIN autorstwo a2 ON a1.praca = a2.praca AND a1.autor &lt;&gt; a2.autor</code> (z <code>DISTINCT</code>).</li>
+<li><b>MP5:</b> liczenie ścieżek długości k: zamiast k-krotnego złączenia agreguj po każdym kroku (<code>GROUP BY wierzchołek, SUM(ile)</code>). Duplikaty krawędzi liczą się wielokrotnie, a NULL-e w <code>tgt</code> nie łączą się dalej. Plan: <code>EXPLAIN PLAN FOR …;</code> + <code>SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY());</code>, czas: <code>SET TIMING ON</code>.</li>
+</ul>
+
+
+<div class="nawig"><a href="connect-by.html"><small>← poprzednia</small>CONNECT BY</a><a href="checklista.html" style="text-align:right"><small>następna →</small>Lista kontrolna i triki</a></div>
+</main><aside class="spis"><b>Na tej stronie</b><a href="#laby-lab-4-rekurencja">Lab 4: rekurencja</a><a href="#laby-lab-3-agregacja-i-funkcje-okna">Lab 3: agregacja i funkcje okna</a><a href="#laby-lab-12-podstawy">Lab 1–2: podstawy</a><a href="#mikro">Z mikroprojektów</a></aside></div>
+<script src="szukaj.js"></script>
+<script src="wspolne.js"></script>
+</body>
+</html>

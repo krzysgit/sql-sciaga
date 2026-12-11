@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wzorce: funkcje okna — SQL ściąga</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<div class="bar1"><a class="logo" href="index.html">SQL ściąga</a>
+<div class="szukaj"><input id="q-szukaj" type="search" placeholder="Szukaj (np. 00979, remisy, CYCLE)… skrót /" autocomplete="off"><div id="q-wyniki" class="wyniki"></div></div>
+<a class="druk" href="druk.pdf">druk.pdf</a></div>
+<nav class="bar2"><a href="index.html">Start</a><a href="testowanie.html">Testowanie</a><a href="bledy.html">Błędy</a><a href="oracle-pg.html">Oracle ↔ PG</a><a href="nulle.html">NULL-e</a><a href="wzorce.html" class="akt">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a><a href="piaskownica.html">Piaskownica</a></nav><nav class="bar3"><a href="wzorce.html">Złączenia i agregacja</a><a href="okna.html" class="akt">Funkcje okna</a></nav>
+</header>
+<div class="uklad"><main>
+<h1>Wzorce: funkcje okna</h1>
+
+<p class="mut">Składnia: <code>f(…) OVER (PARTITION BY grupa ORDER BY kolejność [ROWS BETWEEN …])</code>. Liczy się po WHERE/GROUP BY, przed ORDER BY; nie wolno jej używać w WHERE, więc filtrujesz piętro wyżej.</p>
+<h3 id="w-topn">Top-N w każdej grupie</h3>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> rejs, <span class="hf">SUM</span>(ilosc) trzy_najciezsze <span class="hk">FROM</span> (
+  <span class="hk">SELECT</span> rejs, ilosc, <span class="hf">ROW_NUMBER</span>() <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> rejs <span class="hk">ORDER</span> <span class="hk">BY</span> ilosc <span class="hk">DESC</span>) rn
+  <span class="hk">FROM</span> manifest) x
+<span class="hk">WHERE</span> rn &lt;= <span class="hn">3</span>
+<span class="hk">GROUP</span> <span class="hk">BY</span> rejs;</code></pre>
+<p class="mut"><code>ROW_NUMBER</code> = 1,2,3,4 (remisy rozbija dowolnie), <code>RANK</code> = 1,1,3, <code>DENSE_RANK</code> = 1,1,2.</p>
+
+<h3 id="w-lag">Poprzedni / następny wiersz → LAG / LEAD</h3>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> statek, numer, skad,
+       <span class="hf">LAG</span>(dokad)  <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> statek <span class="hk">ORDER</span> <span class="hk">BY</span> poczatek) poprz_dokad,
+       <span class="hf">LEAD</span>(numer) <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> statek <span class="hk">ORDER</span> <span class="hk">BY</span> poczatek) nast_rejs
+<span class="hk">FROM</span> rejs;</code></pre>
+<p class="mut">Pierwszy w grupie ma <code>LAG = NULL</code>; warunek <code>poprz_dokad &lt;&gt; skad</code> sam go odrzuci. Domyślna wartość: <code>LAG(dokad, 1, 'brak')</code>.</p>
+
+<h3 id="w-okno">Suma narastająca, średnia z grupy przy każdym wierszu</h3>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> numer, statek, poczatek,
+       <span class="hf">COUNT</span>(*) <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> statek <span class="hk">ORDER</span> <span class="hk">BY</span> poczatek
+                      <span class="hk">ROWS</span> <span class="hk">BETWEEN</span> <span class="hk">UNBOUNDED</span> <span class="hk">PRECEDING</span> <span class="hk">AND</span> <span class="hk">CURRENT</span> <span class="hk">ROW</span>) ktory_rejs,
+       <span class="hf">AVG</span>(koniec - poczatek) <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> statek) sredni_czas_statku
+<span class="hk">FROM</span> rejs;</code></pre>
+
+<h3 id="w-dni">Kolejne dni / kolejne wartości (gaps and islands)</h3>
+<pre data-t="gry"><code><span class="hc">-- najdłuższa seria kolejnych dni, w których gracz coś dostał</span>
+<span class="hk">WITH</span> d <span class="hk">AS</span> (<span class="hk">SELECT</span> <span class="hk">DISTINCT</span> receiver, received dzien <span class="hk">FROM</span> Challenge),
+g <span class="hk">AS</span> (<span class="hk">SELECT</span> receiver, dzien,
+             dzien - <span class="hf">ROW_NUMBER</span>() <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> receiver <span class="hk">ORDER</span> <span class="hk">BY</span> dzien) grp
+      <span class="hk">FROM</span> d)                       <span class="hc">-- PG: dzien - (ROW_NUMBER() OVER (…))::int</span>
+<span class="hk">SELECT</span> receiver, <span class="hf">MAX</span>(dl) najdluzsza <span class="hk">FROM</span> (
+  <span class="hk">SELECT</span> receiver, grp, <span class="hf">COUNT</span>(*) dl <span class="hk">FROM</span> g <span class="hk">GROUP</span> <span class="hk">BY</span> receiver, grp) x
+<span class="hk">GROUP</span> <span class="hk">BY</span> receiver;</code></pre>
+<p>Dla kolejnych dni <code>dzien − numer_kolejny</code> jest stałe, więc ta różnica identyfikuje serię. Działa też dla liczb całkowitych (<code>x − ROW_NUMBER()</code>). Wymaga unikalnych wartości, stąd <code>DISTINCT</code>.</p>
+
+
+<div class="nawig"><a href="wzorce.html"><small>← poprzednia</small>Złączenia i agregacja</a><a href="rekurencja.html" style="text-align:right"><small>następna →</small>Składnia i lista kontrolna</a></div>
+</main><aside class="spis"><b>Na tej stronie</b><a href="#w-topn">Top-N w każdej grupie</a><a href="#w-lag">Poprzedni / następny wiersz → LAG / LEAD</a><a href="#w-okno">Suma narastająca, średnia z grupy przy każdym wierszu</a><a href="#w-dni">Kolejne dni / kolejne wartości (gaps and islands)</a></aside></div>
+<script src="szukaj.js"></script>
+<script src="wspolne.js"></script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wzorce: złączenia i agregacja — SQL ściąga</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<div class="bar1"><a class="logo" href="index.html">SQL ściąga</a>
+<div class="szukaj"><input id="q-szukaj" type="search" placeholder="Szukaj (np. 00979, remisy, CYCLE)… skrót /" autocomplete="off"><div id="q-wyniki" class="wyniki"></div></div>
+<a class="druk" href="druk.pdf">druk.pdf</a></div>
+<nav class="bar2"><a href="index.html">Start</a><a href="testowanie.html">Testowanie</a><a href="bledy.html">Błędy</a><a href="oracle-pg.html">Oracle ↔ PG</a><a href="nulle.html">NULL-e</a><a href="wzorce.html" class="akt">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a><a href="piaskownica.html">Piaskownica</a></nav><nav class="bar3"><a href="wzorce.html" class="akt">Złączenia i agregacja</a><a href="okna.html">Funkcje okna</a></nav>
+</header>
+<div class="uklad"><main>
+<h1>Wzorce: złączenia i agregacja</h1>
+
+<h3 id="w-zera">„Dla każdego X” razem z tymi, które nic nie mają → LEFT JOIN + COUNT(kolumna)</h3>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> s.nazwa, <span class="hf">COUNT</span>(r.numer) ile_rejsow      <span class="hc">-- COUNT(*) dałby 1 zamiast 0!</span>
+<span class="hk">FROM</span> statek s <span class="hk">LEFT</span> <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.statek = s.nazwa
+<span class="hk">GROUP</span> <span class="hk">BY</span> s.nazwa;</code></pre>
+<p>Warunek na tabelę „po prawej” piszesz w <code>ON</code>, nie w <code>WHERE</code>. <code>WHERE r.koniec &gt; 1000</code> wyrzuciłby statki bez rejsów, bo dla nich <code>r.koniec</code> to NULL. SUM/AVG/MAX z pustej grupy dają NULL; jeśli ma być 0, użyj <code>COALESCE(SUM(…), 0)</code>.</p>
+
+<h3 id="w-max">Wszystkie z maksymalną wartością (remisy!)</h3>
+<pre data-t="rejsy"><code><span class="hk">WITH</span> c <span class="hk">AS</span> (<span class="hk">SELECT</span> statek, <span class="hf">COUNT</span>(*) ile <span class="hk">FROM</span> rejs <span class="hk">GROUP</span> <span class="hk">BY</span> statek)
+<span class="hk">SELECT</span> statek <span class="hk">FROM</span> c <span class="hk">WHERE</span> ile = (<span class="hk">SELECT</span> <span class="hf">MAX</span>(ile) <span class="hk">FROM</span> c);</code></pre>
+<pre data-t="rejsy"><code><span class="hc">-- to samo krócej (Oracle 12+, PG 13+)</span>
+<span class="hk">SELECT</span> statek <span class="hk">FROM</span> rejs <span class="hk">GROUP</span> <span class="hk">BY</span> statek
+<span class="hk">ORDER</span> <span class="hk">BY</span> <span class="hf">COUNT</span>(*) <span class="hk">DESC</span> <span class="hk">FETCH</span> <span class="hk">FIRST</span> <span class="hn">1</span> <span class="hk">ROWS</span> <span class="hk">WITH</span> <span class="hk">TIES</span>;</code></pre>
+<pre data-t="rejsy"><code><span class="hc">-- maksimum w każdej grupie: RANK (remisy dostają ten sam numer)</span>
+<span class="hk">SELECT</span> rejs, towar, ilosc <span class="hk">FROM</span> (
+  <span class="hk">SELECT</span> m.*, <span class="hf">RANK</span>() <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> rejs <span class="hk">ORDER</span> <span class="hk">BY</span> ilosc <span class="hk">DESC</span>) rk <span class="hk">FROM</span> manifest m) x
+<span class="hk">WHERE</span> rk = <span class="hn">1</span>;</code></pre>
+
+<h3 id="w-fetch">Pierwsze n wierszy → FETCH FIRST n ROWS ONLY</h3>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> numer, koniec - poczatek czas <span class="hk">FROM</span> rejs
+<span class="hk">ORDER</span> <span class="hk">BY</span> czas <span class="hk">DESC</span>
+<span class="hk">FETCH</span> <span class="hk">FIRST</span> <span class="hn">3</span> <span class="hk">ROWS</span> <span class="hk">ONLY</span>;                 <span class="hc">-- Oracle 12+ i Postgres; ORDER BY przed FETCH</span></code></pre>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> numer <span class="hk">FROM</span> rejs <span class="hk">ORDER</span> <span class="hk">BY</span> numer
+<span class="hk">OFFSET</span> <span class="hn">2</span> <span class="hk">ROWS</span> <span class="hk">FETCH</span> <span class="hk">NEXT</span> <span class="hn">3</span> <span class="hk">ROWS</span> <span class="hk">ONLY</span>;    <span class="hc">-- pomiń 2, weź 3 (wiersze 3–5)</span></code></pre>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> numer, koniec - poczatek czas <span class="hk">FROM</span> rejs
+<span class="hk">ORDER</span> <span class="hk">BY</span> czas <span class="hk">DESC</span>
+<span class="hk">FETCH</span> <span class="hk">FIRST</span> <span class="hn">1</span> <span class="hk">ROWS</span> <span class="hk">WITH</span> <span class="hk">TIES</span>;            <span class="hc">-- + wszystkie remisujące z ostatnim</span></code></pre>
+<ul>
+<li>Bez <code>ORDER BY</code> „pierwsze” wiersze są losowe.</li>
+<li><code>ONLY</code> ucina remisy, więc do zadań typu „największy” używaj <code>WITH TIES</code> albo <code>= (SELECT MAX …)</code>.</li>
+<li><code>LIMIT</code> nie działa w Oracle (ORA-03049/ORA-00933).</li>
+<li><code>WHERE ROWNUM &lt;= 3 ORDER BY …</code> w Oracle ucina <b>przed</b> sortowaniem, więc wynik jest zły. FETCH nie ma tego problemu.</li>
+<li>Top-n <b>w każdej grupie</b> nie da się zrobić przez FETCH, tylko przez <code>ROW_NUMBER</code> (niżej).</li>
+</ul>
+
+<h3 id="w-wszystkie">„Dla wszystkich” (dzielenie relacji) → podwójne NOT EXISTS</h3>
+<pre data-t="gry"><code><span class="hc">-- zagadki rozwiązane przez każdego gracza poza autorem</span>
+<span class="hk">SELECT</span> z.id <span class="hk">FROM</span> Puzzle z
+<span class="hk">WHERE</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (                       <span class="hc">-- nie ma gracza, który</span>
+  <span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> Player p
+  <span class="hk">WHERE</span> p.name &lt;&gt; z.author <span class="hk">AND</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (   <span class="hc">-- jej nie rozwiązał</span>
+    <span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> Challenge c
+    <span class="hk">WHERE</span> c.puzzle = z.id <span class="hk">AND</span> c.receiver = p.name <span class="hk">AND</span> c.solved <span class="hk">IS</span> <span class="hk">NOT</span> <span class="hk">NULL</span>));</code></pre>
+<pre data-t="gry"><code><span class="hc">-- wersja przez liczenie</span>
+<span class="hk">SELECT</span> z.id <span class="hk">FROM</span> Puzzle z
+<span class="hk">LEFT</span> <span class="hk">JOIN</span> Challenge c <span class="hk">ON</span> c.puzzle = z.id <span class="hk">AND</span> c.solved <span class="hk">IS</span> <span class="hk">NOT</span> <span class="hk">NULL</span>
+<span class="hk">GROUP</span> <span class="hk">BY</span> z.id
+<span class="hk">HAVING</span> <span class="hf">COUNT</span>(<span class="hk">DISTINCT</span> c.receiver) = (<span class="hk">SELECT</span> <span class="hf">COUNT</span>(*) <span class="hk">FROM</span> Player) - <span class="hn">1</span>;</code></pre>
+
+<h3 id="w-notexists">Nie ma pary → NOT EXISTS (nie NOT IN)</h3>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> p.nazwa <span class="hk">FROM</span> port p                 <span class="hc">-- porty, z których nic nie wypłynęło</span>
+<span class="hk">WHERE</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (<span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> rejs r <span class="hk">WHERE</span> r.skad = p.nazwa);</code></pre>
+<div class="box bad"><code>x NOT IN (SELECT kol …)</code> daje <b>pusty wynik</b>, jeśli podzapytanie zwróci choć jeden NULL. <code>NOT EXISTS</code> nie ma tego problemu.</div>
+
+<h3 id="w-case">Agregacja warunkowa (kilka liczników w jednym przejściu)</h3>
+<pre data-t="gry"><code><span class="hk">SELECT</span> receiver,
+       <span class="hf">COUNT</span>(*) wszystkie,
+       <span class="hf">COUNT</span>(solved) rozwiazane,                         <span class="hc">-- COUNT(kol) pomija NULL</span>
+       <span class="hf">COUNT</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> solved = received <span class="hk">THEN</span> <span class="hn">1</span> <span class="hk">END</span>) tego_samego_dnia,
+       <span class="hf">SUM</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> solved <span class="hk">IS</span> <span class="hk">NULL</span> <span class="hk">THEN</span> <span class="hn">1</span> <span class="hk">ELSE</span> <span class="hn">0</span> <span class="hk">END</span>) nierozwiazane
+<span class="hk">FROM</span> Challenge <span class="hk">GROUP</span> <span class="hk">BY</span> receiver;</code></pre>
+
+<h3 id="w-polowa">„Co najmniej połowa” bez dzielenia</h3>
+<pre><code><span class="hk">HAVING</span> <span class="hn">2</span> * <span class="hf">SUM</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> warunek <span class="hk">THEN</span> <span class="hn">1</span> <span class="hk">ELSE</span> <span class="hn">0</span> <span class="hk">END</span>) &gt;= <span class="hf">COUNT</span>(*)</code></pre>
+
+<h3 id="w-bilans">Ruch w obie strony (bilans) → UNION ALL dwóch kierunków</h3>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> p.nazwa, <span class="hf">COALESCE</span>(<span class="hf">SUM</span>(x.il), <span class="hn">0</span>) bilans
+<span class="hk">FROM</span> port p <span class="hk">LEFT</span> <span class="hk">JOIN</span> (
+  <span class="hk">SELECT</span> r.dokad port, m.ilosc il <span class="hk">FROM</span> rejs r <span class="hk">JOIN</span> manifest m <span class="hk">ON</span> m.rejs = r.numer
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> r.skad, -m.ilosc <span class="hk">FROM</span> rejs r <span class="hk">JOIN</span> manifest m <span class="hk">ON</span> m.rejs = r.numer) x
+  <span class="hk">ON</span> x.port = p.nazwa
+<span class="hk">GROUP</span> <span class="hk">BY</span> p.nazwa
+<span class="hk">ORDER</span> <span class="hk">BY</span> bilans <span class="hk">DESC</span>;</code></pre>
+<p class="mut"><code>UNION</code> usunąłby dwa takie same wiersze (np. dwa ładunki po 100). Do sumowania zawsze <code>UNION ALL</code>.</p>
+
+<h3 id="w-pary">Pary bez powtórzeń / samozłączenie</h3>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> a.numer, b.numer                  <span class="hc">-- pary rejsów tego samego statku</span>
+<span class="hk">FROM</span> rejs a <span class="hk">JOIN</span> rejs b <span class="hk">ON</span> a.statek = b.statek <span class="hk">AND</span> a.numer &lt; b.numer;</code></pre>
+
+<h3 id="w-ostatni">Ostatni / pierwszy wiersz w grupie</h3>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> statek, numer, dokad <span class="hk">FROM</span> rejs r
+<span class="hk">WHERE</span> poczatek = (<span class="hk">SELECT</span> <span class="hf">MAX</span>(poczatek) <span class="hk">FROM</span> rejs r2 <span class="hk">WHERE</span> r2.statek = r.statek);</code></pre>
+
+
+<div class="nawig"><a href="nulle.html"><small>← poprzednia</small>NULL-e</a><a href="okna.html" style="text-align:right"><small>następna →</small>Funkcje okna</a></div>
+</main><aside class="spis"><b>Na tej stronie</b><a href="#w-zera">„Dla każdego X” razem z tymi, które nic nie mają → LEFT JOIN + COUNT(kolumna)</a><a href="#w-max">Wszystkie z maksymalną wartością (remisy!)</a><a href="#w-fetch">Pierwsze n wierszy → FETCH FIRST n ROWS ONLY</a><a href="#w-wszystkie">„Dla wszystkich” (dzielenie relacji) → podwójne NOT EXISTS</a><a href="#w-notexists">Nie ma pary → NOT EXISTS (nie NOT IN)</a><a href="#w-case">Agregacja warunkowa (kilka liczników w jednym przejściu)</a><a href="#w-polowa">„Co najmniej połowa” bez dzielenia</a><a href="#w-bilans">Ruch w obie strony (bilans) → UNION ALL dwóch kierunków</a><a href="#w-pary">Pary bez powtórzeń / samozłączenie</a><a href="#w-ostatni">Ostatni / pierwszy wiersz w grupie</a></aside></div>
+<script src="szukaj.js"></script>
+<script src="wspolne.js"></script>
+</body>
+</html>

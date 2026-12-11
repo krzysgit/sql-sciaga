@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klasówka 2025/26 (gry i zagadki) — SQL ściąga</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<div class="bar1"><a class="logo" href="index.html">SQL ściąga</a>
+<div class="szukaj"><input id="q-szukaj" type="search" placeholder="Szukaj (np. 00979, remisy, CYCLE)… skrót /" autocomplete="off"><div id="q-wyniki" class="wyniki"></div></div>
+<a class="druk" href="druk.pdf">druk.pdf</a></div>
+<nav class="bar2"><a href="index.html">Start</a><a href="testowanie.html">Testowanie</a><a href="bledy.html">Błędy</a><a href="oracle-pg.html">Oracle ↔ PG</a><a href="nulle.html">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html" class="akt">Klasówki</a><a href="inserty.html">INSERT</a><a href="piaskownica.html">Piaskownica</a></nav><nav class="bar3"><a href="k2023-24.html">2023/24 rejsy</a><a href="k2024-25.html">2024/25 firmy</a><a href="k2025-26.html" class="akt">2025/26 gry</a></nav>
+</header>
+<div class="uklad"><main>
+<h1>Klasówka 2025/26 (gry i zagadki)</h1>
+
+<p><code>Player(name)</code>, <code>Puzzle(id, content, author)</code>, <code>Challenge(sender, receiver, puzzle, received, solved)</code>. Wysłać można zagadkę własną albo wcześniej rozwiązaną (wyzwanie od kogoś innego). Wyzwanie do autora albo do kogoś, kto już rozwiązał, jest anulowane (nie ma go w bazie). Można dostać tę samą nierozwiązaną zagadkę od kilku osób. Po rozwiązaniu ta sama data <code>solved</code> trafia do wszystkich otrzymanych wyzwań z tą zagadką. <span class="mut">Schemat i dane odtworzone ze zdjęcia treści: <a href="dane/gry-oracle.sql">Oracle</a>, <a href="dane/gry-postgres.sql">Postgres</a>.</span></p>
+<ol>
+<li>Dla każdego gracza średni czas rozwiązywania rozwiązanych wyzwań (NULL, jeśli brak); czas = solved − received + 1.</li>
+<li>Zagadki rozwiązane choć raz, których minimalny czas rozwiązania jest maksymalny.</li>
+<li>Zagadki rozwiązane przez każdego gracza poza autorem.</li>
+<li>Długość najdłuższego ciągu kolejnych wyzwań z tą samą zagadką, w którym adresat każdego jest nadawcą kolejnego.</li>
+<li>Dla każdego gracza najdłuższy ciąg kolejnych dni, w których rozwiązał tego samego dnia wszystkie otrzymane wyzwania.</li>
+</ol>
+<details><summary>Wzorcowe 1</summary><pre><code><span class="hc">-- 2025/26 zad. 1 (Oracle i Postgres bez zmian)</span>
+<span class="hc">-- LEFT JOIN z warunkiem solved IS NOT NULL w ON (nie w WHERE!), żeby gracz bez</span>
+<span class="hc">-- rozwiązanych wyzwań został i dostał AVG(NULL) = NULL.</span>
+<span class="hc">-- DATE - DATE: w Oracle liczba dni (NUMBER), w Postgresie integer.</span>
+<span class="hk">SELECT</span> p.name, <span class="hf">AVG</span>(c.solved - c.received + <span class="hn">1</span>) sredni_czas
+<span class="hk">FROM</span> Player p <span class="hk">LEFT</span> <span class="hk">JOIN</span> Challenge c <span class="hk">ON</span> c.receiver = p.name <span class="hk">AND</span> c.solved <span class="hk">IS</span> <span class="hk">NOT</span> <span class="hk">NULL</span>
+<span class="hk">GROUP</span> <span class="hk">BY</span> p.name;</code></pre></details>
+<details><summary>Wzorcowe 2</summary><pre><code><span class="hc">-- 2025/26 zad. 2 (Oracle i Postgres bez zmian)</span>
+<span class="hc">-- m = minimalny czas rozwiązania każdej zagadki; potem wszystkie z maksymalnym</span>
+<span class="hc">-- (porównanie z MAX daje remisy, FETCH FIRST 1 ROW by je zgubił).</span>
+<span class="hk">WITH</span> m <span class="hk">AS</span> (<span class="hk">SELECT</span> puzzle, <span class="hf">MIN</span>(solved - received + <span class="hn">1</span>) t
+           <span class="hk">FROM</span> Challenge <span class="hk">WHERE</span> solved <span class="hk">IS</span> <span class="hk">NOT</span> <span class="hk">NULL</span> <span class="hk">GROUP</span> <span class="hk">BY</span> puzzle)
+<span class="hk">SELECT</span> puzzle <span class="hk">FROM</span> m <span class="hk">WHERE</span> t = (<span class="hk">SELECT</span> <span class="hf">MAX</span>(t) <span class="hk">FROM</span> m);</code></pre></details>
+<details><summary>Wzorcowe 3</summary><pre><code><span class="hc">-- 2025/26 zad. 3 (Oracle i Postgres bez zmian)</span>
+<span class="hc">-- „Rozwiązana przez każdego gracza poza autorem” = nie istnieje gracz (≠ autor),</span>
+<span class="hc">-- który jej nie rozwiązał. Podwójne NOT EXISTS (dzielenie relacji).</span>
+<span class="hc">-- Zagadka, której autor jest jedynym graczem, przechodzi (warunek pusto spełniony).</span>
+<span class="hk">SELECT</span> z.id <span class="hk">FROM</span> Puzzle z
+<span class="hk">WHERE</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (
+  <span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> Player p <span class="hk">WHERE</span> p.name &lt;&gt; z.author <span class="hk">AND</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (
+    <span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> Challenge c
+    <span class="hk">WHERE</span> c.puzzle = z.id <span class="hk">AND</span> c.receiver = p.name <span class="hk">AND</span> c.solved <span class="hk">IS</span> <span class="hk">NOT</span> <span class="hk">NULL</span>));</code></pre></details>
+<details><summary>Wzorcowe 4</summary><pre><code><span class="hc">-- 2025/26 zad. 4 (Oracle; w Postgresie: WITH RECURSIVE ch ...)</span>
+<span class="hc">-- ch = ciągi wyzwań: start z każdego wyzwania (len 1), krok: wyzwanie z tą samą</span>
+<span class="hc">-- zagadką, którego nadawcą jest ostatni adresat. Kończy się, bo po rozwiązaniu nie</span>
+<span class="hc">-- można dostać tej samej zagadki ponownie (brak cykli).</span>
+<span class="hc">-- COALESCE: pusta tabela Challenge → 0 (NULL też byłby do obrony).</span>
+<span class="hk">WITH</span> ch (puzzle, receiver, len) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> puzzle, receiver, <span class="hn">1</span> <span class="hk">FROM</span> Challenge
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> c.puzzle, c.receiver, ch.len + <span class="hn">1</span>
+  <span class="hk">FROM</span> ch <span class="hk">JOIN</span> Challenge c <span class="hk">ON</span> c.puzzle = ch.puzzle <span class="hk">AND</span> c.sender = ch.receiver)
+<span class="hk">SELECT</span> <span class="hf">COALESCE</span>(<span class="hf">MAX</span>(len), <span class="hn">0</span>) najdluzszy <span class="hk">FROM</span> ch;</code></pre></details>
+<details><summary>Wzorcowe 5</summary><pre><code><span class="hc">-- 2025/26 zad. 5 (Oracle; w Postgresie: ... - (ROW_NUMBER() OVER (...))::int grp)</span>
+<span class="hc">-- d = (gracz, dzień), w którym wszystkie otrzymane tego dnia wyzwania rozwiązał tego</span>
+<span class="hc">--     samego dnia (COUNT(*) = liczba takich, że solved = received; NULL nie liczy się).</span>
+<span class="hc">-- g = „wyspy”: dla kolejnych dni dzien - numer_kolejny jest stałe.</span>
+<span class="hc">-- r = długość każdej wyspy; na końcu max dla gracza, 0 gdy brak.</span>
+<span class="hk">WITH</span> d <span class="hk">AS</span> (<span class="hk">SELECT</span> receiver, received dzien <span class="hk">FROM</span> Challenge
+           <span class="hk">GROUP</span> <span class="hk">BY</span> receiver, received
+           <span class="hk">HAVING</span> <span class="hf">COUNT</span>(*) = <span class="hf">COUNT</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> solved = received <span class="hk">THEN</span> <span class="hn">1</span> <span class="hk">END</span>)),
+g <span class="hk">AS</span> (<span class="hk">SELECT</span> receiver,
+             dzien - <span class="hf">ROW_NUMBER</span>() <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> receiver <span class="hk">ORDER</span> <span class="hk">BY</span> dzien) grp
+      <span class="hk">FROM</span> d),
+r <span class="hk">AS</span> (<span class="hk">SELECT</span> receiver, <span class="hf">COUNT</span>(*) len <span class="hk">FROM</span> g <span class="hk">GROUP</span> <span class="hk">BY</span> receiver, grp)
+<span class="hk">SELECT</span> p.name, <span class="hf">COALESCE</span>(<span class="hf">MAX</span>(r.len), <span class="hn">0</span>) najdluzszy
+<span class="hk">FROM</span> Player p <span class="hk">LEFT</span> <span class="hk">JOIN</span> r <span class="hk">ON</span> r.receiver = p.name
+<span class="hk">GROUP</span> <span class="hk">BY</span> p.name;</code></pre></details>
+
+
+<div class="nawig"><a href="k2024-25.html"><small>← poprzednia</small>2024/25 firmy</a><a href="inserty.html" style="text-align:right"><small>następna →</small>Dane → INSERT</a></div>
+</main></div>
+<script src="szukaj.js"></script>
+<script src="wspolne.js"></script>
+</body>
+</html>

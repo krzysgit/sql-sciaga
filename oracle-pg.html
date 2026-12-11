@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oracle vs Postgres — SQL ściąga</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<div class="bar1"><a class="logo" href="index.html">SQL ściąga</a>
+<div class="szukaj"><input id="q-szukaj" type="search" placeholder="Szukaj (np. 00979, remisy, CYCLE)… skrót /" autocomplete="off"><div id="q-wyniki" class="wyniki"></div></div>
+<a class="druk" href="druk.pdf">druk.pdf</a></div>
+<nav class="bar2"><a href="index.html">Start</a><a href="testowanie.html">Testowanie</a><a href="bledy.html">Błędy</a><a href="oracle-pg.html" class="akt">Oracle ↔ PG</a><a href="nulle.html">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a><a href="piaskownica.html">Piaskownica</a></nav>
+</header>
+<div class="uklad"><main>
+<h1>Oracle vs Postgres</h1>
+
+<table>
+<tr><th>Co</th><th>Oracle</th><th>Postgres</th></tr>
+<tr><td>Rekurencja</td><td><code>WITH t(a, b) AS</code> (lista kolumn obowiązkowa), tylko <code>UNION ALL</code></td><td><code>WITH RECURSIVE t(a, b) AS</code>; <code>UNION</code> wolno (usuwa duplikaty, chroni przed cyklami)</td></tr>
+<tr><td>SELECT bez tabeli</td><td><code>SELECT 1 FROM dual</code> (bez FROM dopiero od 23, w labie 21c nie)</td><td><code>SELECT 1</code></td></tr>
+<tr><td>Alias tabeli</td><td><code>FROM rejs r</code>, bez AS</td><td>oba</td></tr>
+<tr><td>Alias podzapytania</td><td>opcjonalny</td><td>obowiązkowy przed PG 16: <code>FROM (SELECT …) x</code> (pisz zawsze)</td></tr>
+<tr><td>Dzielenie</td><td><code>5/2 = 2.5</code></td><td><code>5/2 = 2</code> (całkowite!) → <code>5.0/2</code>, <code>x * 1.0 / y</code></td></tr>
+<tr><td>Pierwsze n wierszy</td><td colspan="2"><code>ORDER BY … FETCH FIRST n ROWS ONLY</code> / <code>FETCH FIRST 1 ROWS WITH TIES</code> (oba); <code>LIMIT</code> tylko PG, <code>ROWNUM</code> tylko Oracle</td></tr>
+<tr><td>Pusty napis</td><td><code>'' IS NULL</code> jest prawdą</td><td><code>''</code> to zwykły napis</td></tr>
+<tr><td>Data − data</td><td>liczba dni (z ułamkiem, jeśli są godziny; <code>TRUNC(d)</code> obcina)</td><td><code>date − date</code> = integer; timestamp − timestamp = interval</td></tr>
+<tr><td>Data + n dni</td><td><code>d + 1</code></td><td><code>d + 1</code> (dla <code>date</code>)</td></tr>
+<tr><td>Literał daty</td><td colspan="2"><code>DATE '2025-01-31'</code> (oba)</td></tr>
+<tr><td>Łączenie napisów w grupie</td><td><code>LISTAGG(x, ',') WITHIN GROUP (ORDER BY x)</code></td><td><code>STRING_AGG(x, ',' ORDER BY x)</code></td></tr>
+<tr><td>Typy</td><td><code>NUMBER, VARCHAR2(n), DATE</code></td><td><code>INTEGER/NUMERIC, VARCHAR(n)/TEXT, DATE</code></td></tr>
+<tr><td>Wiele kolumn w IN</td><td colspan="2"><code>WHERE (a, b) IN (SELECT x, y FROM …)</code> (oba)</td></tr>
+<tr><td>Tylko w jednej</td><td><code>CONNECT BY</code>, <code>KEEP (DENSE_RANK FIRST …)</code>, <code>NVL</code></td><td><code>DISTINCT ON</code>, <code>FILTER (WHERE …)</code>, <code>::typ</code>, <code>generate_series</code></td></tr>
+</table>
+
+
+<div class="nawig"><a href="bledy.html"><small>← poprzednia</small>Błędy</a><a href="nulle.html" style="text-align:right"><small>następna →</small>NULL-e</a></div>
+</main></div>
+<script src="szukaj.js"></script>
+<script src="wspolne.js"></script>
+</body>
+</html>

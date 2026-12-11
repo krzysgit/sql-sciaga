@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klasówka 2023/24 (rejsy) — SQL ściąga</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<div class="bar1"><a class="logo" href="index.html">SQL ściąga</a>
+<div class="szukaj"><input id="q-szukaj" type="search" placeholder="Szukaj (np. 00979, remisy, CYCLE)… skrót /" autocomplete="off"><div id="q-wyniki" class="wyniki"></div></div>
+<a class="druk" href="druk.pdf">druk.pdf</a></div>
+<nav class="bar2"><a href="index.html">Start</a><a href="testowanie.html">Testowanie</a><a href="bledy.html">Błędy</a><a href="oracle-pg.html">Oracle ↔ PG</a><a href="nulle.html">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html" class="akt">Klasówki</a><a href="inserty.html">INSERT</a><a href="piaskownica.html">Piaskownica</a></nav><nav class="bar3"><a href="k2023-24.html" class="akt">2023/24 rejsy</a><a href="k2024-25.html">2024/25 firmy</a><a href="k2025-26.html">2025/26 gry</a></nav>
+</header>
+<div class="uklad"><main>
+<h1>Klasówka 2023/24 (rejsy)</h1>
+
+<p><code>port(nazwa)</code>, <code>statek(nazwa, ladownosc)</code>, <code>rejs(numer, skad, dokad, poczatek, koniec, statek)</code>, <code>manifest(rejs, towar, ilosc)</code>. Koniec rejsu jest ściśle późniejszy niż początek; rejsy statku nie zachodzą na siebie. Dane: <a href="dane/rejsy-oracle.sql">Oracle</a>, <a href="dane/rejsy-postgres.sql">Postgres</a>.</p>
+<ol>
+<li>Wypisz przypadki, w których rejs statku zaczyna się gdzie indziej, niż poprzedni się skończył (statek, miejsce i czas końca poprzedniego, miejsce i czas początku kolejnego).</li>
+<li>Dla każdego portu bilans masowy (przywiezione − wywiezione), malejąco.</li>
+<li>Statki, które w co najmniej połowie rejsów wykorzystały co najwyżej połowę ładowności (pomiń statki bez rejsów), malejąco wg sumarycznej masy (niewypisywanej).</li>
+<li>Liczba rejsów, w których 3 towary o największej masie stanowią łącznie co najwyżej połowę masy.</li>
+<li>Wirus z rejsu 111: zainfekowany rejs infekuje port docelowy w chwili dotarcia, zainfekowany port infekuje wszystkie ściśle późniejsze rejsy z niego. Dla każdego portu: kiedy zostanie zainfekowany.</li>
+<li>(*) Epidemię wykryto w portach docelowych rejsów 222, 333, 444 (tam są kontrole; wcześniej nic nie wykryto). Które pojedyncze rejsy mogły być źródłem?</li>
+</ol>
+<details><summary>Wzorcowe rozwiązania 1–3</summary>
+<pre><code><span class="hc">-- Wzorcowe rozwiązania zadań 1–3 (Oracle; działają też w Postgresie)</span>
+
+<span class="hc">-- Zadanie 1</span>
+<span class="hc">-- LAG daje poprzedni rejs tego samego statku (rejsy statku nie zachodzą na siebie,</span>
+<span class="hc">-- więc kolejność wg początku = kolejność rejsów). Pierwszy rejs ma NULL i odpada w &lt;&gt;.</span>
+<span class="hk">SELECT</span> statek, poprz_dokad, poprz_koniec, skad, poczatek
+<span class="hk">FROM</span> (<span class="hk">SELECT</span> statek, skad, poczatek,
+             <span class="hf">LAG</span>(dokad) <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> statek <span class="hk">ORDER</span> <span class="hk">BY</span> poczatek) poprz_dokad,
+             <span class="hf">LAG</span>(koniec) <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> statek <span class="hk">ORDER</span> <span class="hk">BY</span> poczatek) poprz_koniec
+      <span class="hk">FROM</span> rejs) x
+<span class="hk">WHERE</span> poprz_dokad &lt;&gt; skad;
+
+<span class="hc">-- Zadanie 2</span>
+<span class="hc">-- Każdy rejs łączy się z portem dwa razy (jako skad i jako dokad); towar przywieziony</span>
+<span class="hc">-- liczy się z plusem, wywieziony z minusem. LEFT JOIN + COALESCE: port bez rejsów ma 0.</span>
+<span class="hk">SELECT</span> p.nazwa, <span class="hf">COALESCE</span>(<span class="hf">SUM</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> r.dokad = p.nazwa <span class="hk">THEN</span> m.ilosc <span class="hk">ELSE</span> -m.ilosc <span class="hk">END</span>), <span class="hn">0</span>) bilans
+<span class="hk">FROM</span> port p
+<span class="hk">LEFT</span> <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> p.nazwa <span class="hk">IN</span> (r.skad, r.dokad)
+<span class="hk">LEFT</span> <span class="hk">JOIN</span> manifest m <span class="hk">ON</span> m.rejs = r.numer
+<span class="hk">GROUP</span> <span class="hk">BY</span> p.nazwa
+<span class="hk">ORDER</span> <span class="hk">BY</span> bilans <span class="hk">DESC</span>;
+
+<span class="hc">-- Zadanie 3</span>
+<span class="hc">-- mr = masa towarów w każdym rejsie (rejs bez manifestu ma 0). Warunek „co najmniej połowa”</span>
+<span class="hc">-- bez dzielenia: 2 * (liczba rejsów z masą &lt;= ładowność/2) &gt;= liczba rejsów.</span>
+<span class="hc">-- JOIN (nie LEFT JOIN) pomija statki bez rejsów.</span>
+<span class="hk">WITH</span> mr <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> r.numer, r.statek, <span class="hf">COALESCE</span>(<span class="hf">SUM</span>(m.ilosc), <span class="hn">0</span>) masa
+  <span class="hk">FROM</span> rejs r <span class="hk">LEFT</span> <span class="hk">JOIN</span> manifest m <span class="hk">ON</span> m.rejs = r.numer
+  <span class="hk">GROUP</span> <span class="hk">BY</span> r.numer, r.statek)
+<span class="hk">SELECT</span> s.nazwa
+<span class="hk">FROM</span> statek s <span class="hk">JOIN</span> mr <span class="hk">ON</span> mr.statek = s.nazwa
+<span class="hk">GROUP</span> <span class="hk">BY</span> s.nazwa, s.ladownosc
+<span class="hk">HAVING</span> <span class="hn">2</span> * <span class="hf">SUM</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> <span class="hn">2</span> * mr.masa &lt;= s.ladownosc <span class="hk">THEN</span> <span class="hn">1</span> <span class="hk">ELSE</span> <span class="hn">0</span> <span class="hk">END</span>) &gt;= <span class="hf">COUNT</span>(*)
+<span class="hk">ORDER</span> <span class="hk">BY</span> <span class="hf">SUM</span>(mr.masa) <span class="hk">DESC</span>;</code></pre>
+</details>
+<details><summary>Wzorcowe 4</summary><pre><code><span class="hc">-- Wzorcowe rozwiązanie zadania 4 (Oracle; działa też w Postgresie)</span>
+<span class="hc">-- t: najpierw sumuję po towarze, na wypadek gdyby ten sam towar był w kilku wierszach</span>
+<span class="hc">--    manifestu jednego rejsu ("3 towary", a nie "3 wiersze").</span>
+<span class="hc">-- r: dla każdego towaru numer w rankingu rejsu (rn) i masa całego rejsu (total),</span>
+<span class="hc">--    obie wartości liczone funkcją okna, więc manifest czytam tylko raz.</span>
+<span class="hc">-- Rejs bez towarów nie jest liczony (nie ma go w manifest).</span>
+<span class="hk">WITH</span> t <span class="hk">AS</span> (<span class="hk">SELECT</span> rejs, towar, <span class="hf">SUM</span>(ilosc) il <span class="hk">FROM</span> manifest <span class="hk">GROUP</span> <span class="hk">BY</span> rejs, towar),
+r <span class="hk">AS</span> (<span class="hk">SELECT</span> rejs, il,
+             <span class="hf">ROW_NUMBER</span>() <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> rejs <span class="hk">ORDER</span> <span class="hk">BY</span> il <span class="hk">DESC</span>) rn,
+             <span class="hf">SUM</span>(il) <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> rejs) total
+      <span class="hk">FROM</span> t)
+<span class="hk">SELECT</span> <span class="hf">COUNT</span>(*) <span class="hk">FROM</span> (
+  <span class="hk">SELECT</span> rejs <span class="hk">FROM</span> r <span class="hk">GROUP</span> <span class="hk">BY</span> rejs, total
+  <span class="hk">HAVING</span> <span class="hn">2</span> * <span class="hf">SUM</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> rn &lt;= <span class="hn">3</span> <span class="hk">THEN</span> il <span class="hk">ELSE</span> <span class="hn">0</span> <span class="hk">END</span>) &lt;= total) x;</code></pre></details>
+<details><summary>Wzorcowe 5</summary><pre><code><span class="hc">-- Wzorcowe rozwiązanie zadania 5 (Oracle; w Postgresie dopisz RECURSIVE po WITH)</span>
+<span class="hc">-- inf = zbiór zainfekowanych rejsów. Start: rejs 111. Krok: rejs r jest zainfekowany,</span>
+<span class="hc">-- jeśli wyrusza z portu, do którego dopłynął zainfekowany rejs i, ściśle później</span>
+<span class="hc">-- niż i dopłynął (wtedy port jest już zainfekowany).</span>
+<span class="hc">-- Port zostaje zainfekowany, gdy dopłynie do niego pierwszy zainfekowany rejs → MIN(koniec).</span>
+<span class="hc">-- Rekurencja się kończy, bo czas rośnie ściśle w każdym kroku (brak cykli).</span>
+<span class="hk">WITH</span> inf (numer, dokad, koniec) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> numer, dokad, koniec <span class="hk">FROM</span> rejs <span class="hk">WHERE</span> numer = <span class="hn">111</span>
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> r.numer, r.dokad, r.koniec
+  <span class="hk">FROM</span> inf i <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.skad = i.dokad <span class="hk">AND</span> r.poczatek &gt; i.koniec)
+<span class="hk">SELECT</span> dokad, <span class="hf">MIN</span>(koniec) kiedy
+<span class="hk">FROM</span> inf
+<span class="hk">GROUP</span> <span class="hk">BY</span> dokad;</code></pre></details>
+<details><summary>Wzorcowe 6</summary><pre><code><span class="hc">-- Wzorcowe rozwiązanie zadania 6 (Oracle; w Postgresie dopisz RECURSIVE po WITH)</span>
+<span class="hc">-- inf: rekurencja z zadania 5 uruchomiona naraz dla każdego rejsu jako źródła (src).</span>
+<span class="hc">-- z:   te same wiersze bez powtórzeń (do rejsu można dojść kilkoma drogami).</span>
+<span class="hc">-- t:   moment, w którym w porcie z kontrolą wykryto epidemię (przypłynął 222/333/444).</span>
+<span class="hc">-- Rejs r może być źródłem, jeśli:</span>
+<span class="hc">--   1) zaraża wszystkie trzy rejsy 222, 333, 444,</span>
+<span class="hc">--   2) żaden zainfekowany rejs nie dopłynął do portu z kontrolą wcześniej niż t</span>
+<span class="hc">--      (bo kontrola by go wykryła, a „wcześniej nie wykryto”).</span>
+<span class="hk">WITH</span> inf (src, numer, dokad, koniec) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> numer, numer, dokad, koniec <span class="hk">FROM</span> rejs
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> i.src, r.numer, r.dokad, r.koniec
+  <span class="hk">FROM</span> inf i <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.skad = i.dokad <span class="hk">AND</span> r.poczatek &gt; i.koniec),
+z <span class="hk">AS</span> (<span class="hk">SELECT</span> <span class="hk">DISTINCT</span> src, numer, dokad, koniec <span class="hk">FROM</span> inf),
+t <span class="hk">AS</span> (<span class="hk">SELECT</span> dokad, <span class="hf">MIN</span>(koniec) t <span class="hk">FROM</span> rejs <span class="hk">WHERE</span> numer <span class="hk">IN</span> (<span class="hn">222</span>, <span class="hn">333</span>, <span class="hn">444</span>) <span class="hk">GROUP</span> <span class="hk">BY</span> dokad)
+<span class="hk">SELECT</span> r.numer
+<span class="hk">FROM</span> rejs r
+<span class="hk">WHERE</span> (<span class="hk">SELECT</span> <span class="hf">COUNT</span>(*) <span class="hk">FROM</span> z <span class="hk">WHERE</span> z.src = r.numer <span class="hk">AND</span> z.numer <span class="hk">IN</span> (<span class="hn">222</span>, <span class="hn">333</span>, <span class="hn">444</span>)) = <span class="hn">3</span>
+  <span class="hk">AND</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (<span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> z <span class="hk">JOIN</span> t <span class="hk">ON</span> z.dokad = t.dokad
+                  <span class="hk">WHERE</span> z.src = r.numer <span class="hk">AND</span> z.koniec &lt; t.t);</code></pre></details>
+<details class="noprint"><summary>Moje rozwiązania 1–6 (<b>NIE KOPIUJ 3 i 6: błędne</b>) <span class="tag">testy: 1 ✓ 17/17 · 2 ✓ 17/17 · 3 ✗ 2/17 · 4 ✓ 17/17 · 5 ✓ 17/17 · 6 ✗ 11/17</span></summary>
+<p class="mut">Zad. 3: JOIN z manifestem liczy wiersze manifestu, a nie rejsy (rejs z kilkoma towarami liczy się kilka razy, rejs bez towarów wcale). Zad. 6: nie sprawdza, że do portów z kontrolą nie dopłynął wcześniej inny zarażony rejs.</p>
+<b>1</b><pre><code><span class="hc">-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 1</span>
+<span class="hc">-- Baza: Oracle</span>
+
+<span class="hk">with</span> kolenosc_rejsow <span class="hk">as</span> (
+    <span class="hk">select</span> rejs.*, <span class="hf">ROW_NUMBER</span>() <span class="hk">over</span>(
+        <span class="hk">PARTITION</span> <span class="hk">BY</span> rejs.statek <span class="hk">order</span> <span class="hk">by</span> poczatek <span class="hk">asc</span>
+    ) <span class="hk">as</span> ktory_rejs
+    <span class="hk">from</span> rejs
+)
+<span class="hk">select</span> r1.statek, r1.dokad, r1.koniec, r2.skad, r2.poczatek 
+<span class="hk">from</span> kolenosc_rejsow r1 <span class="hk">join</span>
+kolenosc_rejsow r2 <span class="hk">on</span> r1.ktory_rejs + <span class="hn">1</span> = r2.ktory_rejs
+<span class="hk">and</span> r1.statek = r2.statek
+<span class="hk">where</span> r1.dokad &lt;&gt; r2.skad;</code></pre>
+<b>2</b><pre><code><span class="hc">-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 2</span>
+<span class="hc">-- Baza: Oracle</span>
+
+<span class="hk">with</span> bilanse_rejsow <span class="hk">as</span> (
+    <span class="hk">select</span> skad, dokad, ilosc
+    <span class="hk">from</span> manifest
+    <span class="hk">join</span> rejs <span class="hk">on</span>
+    rejs = numer
+),
+bilans_wchodzacy <span class="hk">as</span> (
+    <span class="hk">select</span> <span class="hf">sum</span>(ilosc) ilosc, dokad <span class="hk">from</span> bilanse_rejsow
+    <span class="hk">group</span> <span class="hk">by</span> dokad
+),
+bilans_wychodzacy <span class="hk">as</span> (
+    <span class="hk">select</span> <span class="hf">sum</span>(ilosc) ilosc, skad <span class="hk">from</span> bilanse_rejsow
+    <span class="hk">group</span> <span class="hk">by</span> skad 
+)
+<span class="hk">select</span> nazwa, <span class="hf">coalesce</span>(wch.ilosc, <span class="hn">0</span>) - <span class="hf">coalesce</span>(wych.ilosc, <span class="hn">0</span>) bilans
+<span class="hk">from</span> port
+<span class="hk">LEFT</span> <span class="hk">join</span> 
+bilans_wchodzacy wch
+<span class="hk">on</span> nazwa = dokad
+<span class="hk">left</span> <span class="hk">join</span> bilans_wychodzacy wych
+<span class="hk">on</span> nazwa = skad
+<span class="hk">order</span> <span class="hk">by</span> bilans <span class="hk">desc</span>;</code></pre>
+<b>3</b><pre><code><span class="hc">-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 3</span>
+<span class="hc">-- Baza: Oracle</span>
+
+<span class="hk">with</span> przewieziony_towar <span class="hk">as</span> (
+    <span class="hk">select</span> statek.nazwa nazwa , statek.ladownosc ladownosc, manifest.ilosc ilosc
+    <span class="hk">from</span> rejs 
+    <span class="hk">join</span> statek <span class="hk">on</span>
+    rejs.statek = statek.nazwa
+    <span class="hk">join</span> manifest <span class="hk">on</span>
+    rejs.numer = manifest.rejs
+),
+sumaryczna_masa <span class="hk">as</span> (
+    <span class="hk">select</span> <span class="hf">sum</span>(ilosc) suma, nazwa
+    <span class="hk">from</span> przewieziony_towar
+    <span class="hk">group</span> <span class="hk">by</span> nazwa
+),
+ile_lekkich_rejsow <span class="hk">as</span> (
+    <span class="hk">select</span> nazwa, <span class="hf">count</span>(*) ile
+    <span class="hk">from</span> przewieziony_towar
+    <span class="hk">where</span> ilosc * <span class="hn">2</span> &lt;= ladownosc
+    <span class="hk">group</span> <span class="hk">by</span> nazwa
+),
+ile_rejsow <span class="hk">as</span> (
+    <span class="hk">select</span> nazwa, <span class="hf">count</span>(*) ile
+    <span class="hk">from</span> przewieziony_towar
+    <span class="hk">group</span> <span class="hk">by</span> nazwa
+),
+ktore_statki <span class="hk">as</span> (
+    <span class="hk">select</span> ile_rejsow.nazwa nazwa
+    <span class="hk">from</span> ile_rejsow <span class="hk">join</span>
+    ile_lekkich_rejsow <span class="hk">on</span> 
+    ile_rejsow.nazwa = ile_lekkich_rejsow.nazwa
+    <span class="hk">where</span> ile_lekkich_rejsow.ile * <span class="hn">2</span>&gt;= ile_rejsow.ile 
+)
+<span class="hk">select</span> ktore_statki.nazwa
+<span class="hk">from</span> ktore_statki <span class="hk">join</span>
+sumaryczna_masa <span class="hk">on</span> 
+sumaryczna_masa.nazwa = ktore_statki.nazwa
+<span class="hk">order</span> <span class="hk">by</span> suma <span class="hk">desc</span>;</code></pre>
+<b>4</b><pre><code><span class="hc">-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 4</span>
+<span class="hc">-- Baza: Oracle</span>
+
+<span class="hk">with</span> suma_towarow <span class="hk">as</span> (
+    <span class="hk">select</span> rejs, <span class="hf">sum</span>(ilosc) <span class="hk">as</span> suma <span class="hk">from</span> manifest
+    <span class="hk">group</span> <span class="hk">by</span> rejs
+),
+suma_najciezszych <span class="hk">as</span> (
+    <span class="hk">select</span> rejs, <span class="hf">sum</span>(ilosc) <span class="hk">as</span> najciezsze
+    <span class="hk">from</span> (
+        <span class="hk">select</span> rejs, ilosc, 
+            <span class="hf">ROW_NUMBER</span>() <span class="hk">over</span> (
+                <span class="hk">PARTITION</span> <span class="hk">by</span> rejs <span class="hk">order</span> <span class="hk">by</span> ilosc <span class="hk">desc</span>
+            ) <span class="hk">as</span> rn
+        <span class="hk">from</span> manifest
+    )
+    <span class="hk">where</span> rn &lt;= <span class="hn">3</span>
+    <span class="hk">group</span> <span class="hk">by</span> rejs
+)
+<span class="hk">select</span> <span class="hf">count</span>(<span class="hk">case</span> <span class="hk">when</span> <span class="hn">2</span> *najciezsze &lt;= suma <span class="hk">then</span> <span class="hn">1</span> <span class="hk">end</span> ) <span class="hk">from</span> 
+suma_towarow st  <span class="hk">join</span> suma_najciezszych sn <span class="hk">on</span> 
+st.rejs = sn.rejs;</code></pre>
+<b>5</b><pre><code><span class="hc">-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 5</span>
+<span class="hc">-- Baza: Oracle</span>
+
+<span class="hk">with</span> kogo_zainfekuje <span class="hk">as</span> (
+    <span class="hk">select</span> r1.numer od, r2.numer do
+    <span class="hk">from</span> rejs r1 <span class="hk">join</span> rejs r2 <span class="hk">on</span>
+    r1.dokad = r2.skad <span class="hk">and</span>
+    r1.koniec &lt; r2.poczatek
+),
+infekujace_rejsy (infekujacy) <span class="hk">as</span> (
+    <span class="hk">select</span> <span class="hn">111</span> <span class="hk">from</span> <span class="hk">dual</span>
+    <span class="hk">union</span> <span class="hk">All</span>
+    <span class="hk">select</span> k.do
+    <span class="hk">from</span> infekujace_rejsy r <span class="hk">join</span> kogo_zainfekuje k <span class="hk">on</span>
+    k.od = r.infekujacy
+),
+unikalne_infekujace  <span class="hk">as</span> (
+    <span class="hk">select</span> <span class="hk">DISTINCT</span> infekujacy <span class="hk">from</span> infekujace_rejsy
+)
+<span class="hk">select</span> dokad, <span class="hf">min</span>(koniec) <span class="hk">from</span>
+rejs
+<span class="hk">where</span> numer <span class="hk">in</span> (<span class="hk">select</span> infekujacy <span class="hk">from</span> unikalne_infekujace)
+<span class="hk">group</span> <span class="hk">by</span> dokad;</code></pre>
+<b>6</b><pre><code><span class="hc">-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 6</span>
+<span class="hc">-- Baza: Oracle</span>
+
+<span class="hc">-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 5</span>
+<span class="hc">-- Baza: Oracle</span>
+
+<span class="hk">with</span> kogo_zainfekuje <span class="hk">as</span> (
+    <span class="hk">select</span> r1.numer od, r2.numer do
+    <span class="hk">from</span> rejs r1 <span class="hk">join</span> rejs r2 <span class="hk">on</span>
+    r1.dokad = r2.skad <span class="hk">and</span>
+    r1.koniec &lt; r2.poczatek
+),
+infekujace_rejsy (infekujacy, kto_zaczal) <span class="hk">as</span> (
+    <span class="hk">select</span> numer, numer <span class="hk">from</span> rejs
+    <span class="hk">union</span> <span class="hk">All</span>
+    <span class="hk">select</span> k.do, kto_zaczal
+    <span class="hk">from</span> infekujace_rejsy r <span class="hk">join</span> kogo_zainfekuje k <span class="hk">on</span>
+    k.od = r.infekujacy
+),
+unikalne_infekujace <span class="hk">as</span> (
+    <span class="hk">select</span> <span class="hk">distinct</span> i.* <span class="hk">from</span> infekujace_rejsy i
+),
+kiedy_zarejestrowano <span class="hk">as</span> (
+    <span class="hk">select</span> dokad, koniec
+    <span class="hk">from</span> rejs
+    <span class="hk">where</span> numer <span class="hk">in</span> (<span class="hn">222</span>,<span class="hn">333</span>,<span class="hn">444</span>)
+),
+kto_zainfekowal <span class="hk">as</span> (
+    <span class="hk">select</span> dokad, <span class="hf">min</span>(koniec) pierwsza_infekcja, kto_zaczal
+    <span class="hk">from</span> unikalne_infekujace ui <span class="hk">join</span> rejs r <span class="hk">on</span>
+    ui.infekujacy = r.numer
+    <span class="hk">group</span> <span class="hk">by</span> dokad, kto_zaczal
+)
+<span class="hk">select</span> kto.kto_zaczal
+<span class="hk">from</span> kto_zainfekowal kto <span class="hk">join</span> kiedy_zarejestrowano kiedy <span class="hk">on</span> 
+kto.dokad = kiedy.dokad
+<span class="hk">and</span> kto.pierwsza_infekcja = kiedy.koniec
+<span class="hk">group</span> <span class="hk">by</span> kto_zaczal
+<span class="hk">having</span> <span class="hf">count</span>(*) = <span class="hn">3</span>;</code></pre>
+</details>
+
+
+
+<div class="nawig"><a href="checklista.html"><small>← poprzednia</small>Lista kontrolna i triki</a><a href="k2024-25.html" style="text-align:right"><small>następna →</small>2024/25 firmy</a></div>
+</main></div>
+<script src="szukaj.js"></script>
+<script src="wspolne.js"></script>
+</body>
+</html>

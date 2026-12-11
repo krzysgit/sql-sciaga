@@ -1,128 +1,47 @@
 <!doctype html>
-<html lang="pl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SQL — ściąga (druk)</title>
-<style>
-:root{--bg:#fff;--fg:#1d1d1f;--mut:#5f6368;--line:#dadce0;--code:#f6f8fa;--acc:#0b57d0;--warn:#fff4e5;--warnb:#f0a020;--ok:#e8f5e9;--okb:#2e7d32;--bad:#fdecea;--badb:#c62828}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16181b;--fg:#e6e6e6;--mut:#a0a4a8;--line:#3a3d42;--code:#202328;--acc:#8ab4f8;--warn:#3a2e15;--warnb:#d9a441;--ok:#1d3320;--okb:#81c784;--bad:#3b1f1f;--badb:#ef9a9a}}
-:root[data-theme="dark"]{--bg:#16181b;--fg:#e6e6e6;--mut:#a0a4a8;--line:#3a3d42;--code:#202328;--acc:#8ab4f8;--warn:#3a2e15;--warnb:#d9a441;--ok:#1d3320;--okb:#81c784;--bad:#3b1f1f;--badb:#ef9a9a}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-a{color:var(--acc)}
-nav#toc{position:fixed;top:0;left:0;bottom:0;width:230px;overflow-y:auto;padding:14px 12px;border-right:1px solid var(--line);font-size:14px;background:var(--bg)}
-nav#toc b{display:block;margin-bottom:6px}
-nav#toc a{display:block;padding:2px 4px;text-decoration:none;border-radius:4px;color:var(--fg)}
-nav#toc a:hover{background:var(--code)}
-nav#toc a.sub{padding-left:16px;color:var(--mut);font-size:13px}
-main{margin-left:230px;padding:16px 28px 80px;max-width:1080px}
-h1{font-size:24px;margin:4px 0 6px}
-h2{font-size:21px;margin:34px 0 8px;padding-top:8px;border-top:2px solid var(--line)}
-h3{font-size:17px;margin:20px 0 6px}
-pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:8px 10px;overflow-x:auto;font:13px/1.4 ui-monospace,"DejaVu Sans Mono",Menlo,monospace;margin:6px 0 10px;position:relative}
-code{font:13px ui-monospace,"DejaVu Sans Mono",Menlo,monospace;background:var(--code);padding:0 3px;border-radius:3px}
-pre code{background:none;padding:0}
-table{border-collapse:collapse;margin:6px 0 12px;font-size:14px}
-td,th{border:1px solid var(--line);padding:4px 8px;vertical-align:top;text-align:left}
-th{background:var(--code)}
-.box{border-left:4px solid var(--warnb);background:var(--warn);padding:8px 12px;margin:10px 0;border-radius:4px}
-.ok{border-left-color:var(--okb);background:var(--ok)}
-.bad{border-left-color:var(--badb);background:var(--bad)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.two>div>b{font-size:13px;color:var(--mut)}
-.two>div{min-width:0}
-main{overflow-wrap:break-word}
-details{border:1px solid var(--line);border-radius:6px;padding:4px 10px;margin:8px 0}
-details>summary{cursor:pointer;font-weight:600}
-.mut{color:var(--mut)}
-.copy{position:absolute;top:4px;right:4px;font-size:11px;padding:1px 6px;border:1px solid var(--line);background:var(--bg);color:var(--mut);border-radius:4px;cursor:pointer;opacity:.7}
-.copy:hover{opacity:1}
-textarea{width:100%;font:13px ui-monospace,monospace;background:var(--code);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px}
-input,select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:2px 8px}
-button{cursor:pointer}
-.tag{display:inline-block;font-size:12px;padding:0 6px;border-radius:9px;border:1px solid var(--line);color:var(--mut)}
-@media (max-width:860px){nav#toc{position:static;width:auto;border-right:none;border-bottom:1px solid var(--line)}main{margin-left:0;padding:12px 16px 60px}table{display:block;max-width:100%;overflow-x:auto}.two{grid-template-columns:1fr}}
-@page{size:A4;margin:11mm 10mm}
-@media print{:root{--bg:#fff;--fg:#000;--mut:#444;--line:#bbb;--code:#f4f4f4}nav#toc,.noprint,.copy{display:none!important}main{margin:0;padding:0;max-width:none}body{font-size:11px}pre{font-size:10px;white-space:pre-wrap;break-inside:avoid}h2{break-before:auto;break-after:avoid}h3{break-after:avoid}details{border:none;padding:0}summary,.two>div>b,p:has(+pre),p:has(+div.two){break-after:avoid}tr{break-inside:avoid}#spis{display:block!important}}
-@page{@bottom-right{content:counter(page);font-size:9px}}
-</style>
-</head>
-<body>
-<nav id="toc">
-<b>SQL — ściąga</b>
-<a href="#start">0. Na start</a>
-<a href="#test">1. Jak przetestować</a>
-<a class="sub" href="#sqlplus">sqlplus w labie</a>
-<a class="sub" href="#drop">DROP TABLE</a>
-<a class="sub" href="#sqlite">SQLite</a>
-<a href="#bledy">2. Błędy i komunikaty</a>
-<a href="#roznice">3. Oracle vs Postgres</a>
-<a href="#wzorce">4. Wzorce zapytań</a>
-<a class="sub" href="#w-zera">zera / LEFT JOIN</a>
-<a class="sub" href="#w-max">max z remisami</a>
-<a class="sub" href="#w-fetch">FETCH FIRST n</a>
-<a class="sub" href="#w-topn">top-N w grupie</a>
-<a class="sub" href="#w-wszystkie">dla wszystkich</a>
-<a class="sub" href="#w-lag">LAG / LEAD</a>
-<a class="sub" href="#w-dni">kolejne dni</a>
-<a href="#rek">5. Rekurencja</a>
-<a class="sub" href="#rek-check">co musi być</a>
-<a class="sub" href="#rek-przyklady">przykłady</a>
-<a class="sub" href="#rek-cykl">cykle / pętla bez końca</a>
-<a class="sub" href="#connectby">CONNECT BY</a>
-<a href="#laby">6. Polecenia z labów</a>
-<a class="sub" href="#mikro">z mikroprojektów</a>
-<a href="#triki">7. Lista kontrolna + triki</a>
-<a href="#k2324">8. Klasówka 2023/24</a>
-<a href="#k2526">9. Klasówka 2025/26</a>
-<a href="#inserty">10. Dane → INSERT</a>
-<a href="piaskownica.html" class="noprint">Piaskownica SQL ↗</a>
-<p class="mut noprint" style="font-size:12px;margin-top:14px">Ctrl+F działa: wszystko jest na jednej stronie. Rozwiązania są zwinięte. <button onclick="document.querySelectorAll('details').forEach(d=>d.open=!d.open)" style="font-size:12px">rozwiń / zwiń wszystko</button></p>
-</nav>
-<main>
+<html lang="pl"><head><meta charset="utf-8"><title>SQL — ściąga (druk)</title>
+<link rel="stylesheet" href="style.css"></head>
+<body><div class="uklad"><main>
 <h1>SQL — ściąga na klasówkę</h1>
-<div id="spis" style="display:none"><p><b>Spis treści</b></p><table><tr><td>0. Na start (pierwsze 5 minut)</td><td>str. 1</td></tr><tr><td>1. Jak przetestować zapytanie</td><td>str. 1</td></tr><tr><td>2. Najczęstsze błędy i ich komunikaty</td><td>str. 3</td></tr><tr><td>3. Oracle vs Postgres</td><td>str. 5</td></tr><tr><td>4. Wzorce zapytań</td><td>str. 6</td></tr><tr><td>5. Rekurencja</td><td>str. 9</td></tr><tr><td>6. Polecenia użyte w labach (Moodle, Lab 1–4)</td><td>str. 12</td></tr><tr><td>7. Lista kontrolna + triki</td><td>str. 13</td></tr><tr><td>8. Klasówka 2023/24 (rejsy)</td><td>str. 13</td></tr><tr><td>9. Klasówka 2025/26 (gry i zagadki)</td><td>str. 15</td></tr><tr><td>10. Dane → INSERT</td><td>str. 16</td></tr></table></div>
-<p class="mut">Oracle i PostgreSQL. Przykłady są na schematach z klasówek: <b>rejsy</b> (2023/24: <code>port, statek, rejs, manifest</code>) i <b>gry</b> (2025/26: <code>Player, Puzzle, Challenge</code>). Wszystkie przykłady zostały uruchomione w Oracle i Postgresie.</p>
+<p><b>Spis treści</b></p><table><tr><td>Na start (pierwsze 5 minut)</td><td>str. 1</td></tr><tr><td>Testowanie: sqlplus, DROP, SQLite</td><td>str. 1</td></tr><tr><td>Błędy i komunikaty</td><td>str. 3</td></tr><tr><td>Oracle vs Postgres</td><td>str. 4</td></tr><tr><td>NULL-e: skąd się biorą i jak je obsłużyć</td><td>str. 5</td></tr><tr><td>Wzorce: złączenia i agregacja</td><td>str. 6</td></tr><tr><td>Wzorce: funkcje okna</td><td>str. 8</td></tr><tr><td>Rekurencja: składnia i lista kontrolna</td><td>str. 9</td></tr><tr><td>Rekurencja: przykłady</td><td>str. 10</td></tr><tr><td>CONNECT BY (tylko Oracle)</td><td>str. 12</td></tr><tr><td>Z labów i mikroprojektów</td><td>str. 12</td></tr><tr><td>Lista kontrolna i triki</td><td>str. 13</td></tr><tr><td>Klasówka 2023/24 (rejsy)</td><td>str. 13</td></tr><tr><td>Klasówka 2024/25 (firmy)</td><td>str. 15</td></tr><tr><td>Klasówka 2025/26 (gry i zagadki)</td><td>str. 17</td></tr><tr><td>Dane → INSERT</td><td>str. 19</td></tr></table>
+<h2 id="start">Na start (pierwsze 5 minut)</h2>
 
-<!-- ================================================================ -->
-<h2 id="start">0. Na start (pierwsze 5 minut)</h2>
 <ol>
 <li><b>Wybierz bazę</b> i trzymaj się jej we wszystkich plikach. Jeśli testujesz na koncie Oracle w labie, pisz pod Oracle.</li>
 <li><b>Nagłówek każdego pliku:</b>
-<pre>-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 1
--- Baza: Oracle</pre></li>
-<li><b>Załaduj dane</b> i sprawdź, że są (<a href="#sqlplus">sqlplus</a>: <code>@rejsy-oracle</code>, czyli nazwa pliku z danymi bez .sql, potem <code>SELECT COUNT(*) FROM tabela;</code>). Jeśli tabele już istnieją z labów, zobacz <a href="#drop">DROP TABLE</a>.</li>
+<pre><code><span class="hc">-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 1</span>
+<span class="hc">-- Baza: Oracle</span></code></pre></li>
+<li><b>Załaduj dane</b> i sprawdź, że są (<a href="#">sqlplus</a>: <code>@rejsy-oracle</code>, czyli nazwa pliku z danymi bez .sql, potem <code>SELECT COUNT(*) FROM tabela;</code>). Jeśli tabele już istnieją z labów, zobacz <a href="#">DROP TABLE</a>.</li>
 <li><b>Przeczytaj schemat:</b> klucze, <code>NOT NULL</code>, które kolumny mogą być NULL. Wypisz sobie, czego nie gwarantuje (np. rejs bez manifestu, gracz bez wyzwań).</li>
 <li><b>Jeden plik = jedno zapytanie</b>, zakończone <code>;</code>. Bez pustych linii w środku zapytania (sqlplus je ucina), bez <code>DROP</code>/<code>CREATE</code> w oddawanym pliku.</li>
 </ol>
 <div class="box bad"><b>W labie (konto <code>students</code>) jest Oracle 21c.</b> Działa: <code>FETCH FIRST … ROWS ONLY / WITH TIES</code>, rekurencyjne <code>WITH</code> + <code>CYCLE</code>, <code>CONNECT BY</code>, funkcje okna. <b>Nie działa</b> (to jest dopiero w 23): <code>SELECT 1</code> bez <code>FROM dual</code>, <code>DROP TABLE IF EXISTS</code>, <code>GROUP BY</code> po aliasie z SELECT, kilka krotek w jednym <code>VALUES</code>, typ <code>BOOLEAN</code>. <code>AS</code> przy aliasie tabeli i <code>LIMIT</code> dają <code>ORA-00933</code>.</div>
-<div class="box">Punktacja: 4 pkt poprawność na <b>dowolnych</b> danych zgodnych ze schematem, 1 pkt elegancja/efektywność. Dane przykładowe są małe i nie łapią przypadków brzegowych. Przed oddaniem przejdź <a href="#triki">listę kontrolną</a>.</div>
+<div class="box">Punktacja: 4 pkt poprawność na <b>dowolnych</b> danych zgodnych ze schematem, 1 pkt elegancja/efektywność. Dane przykładowe są małe i nie łapią przypadków brzegowych. Przed oddaniem przejdź <a href="#">listę kontrolną</a>.</div>
 
-<!-- ================================================================ -->
-<h2 id="test">1. Jak przetestować zapytanie</h2>
+<h2 id="test">Testowanie: sqlplus, DROP, SQLite</h2>
+
 <p>Oddajesz sam kod, ale żeby sprawdzić, czy się wykonuje i co zwraca, potrzebujesz bazy. Kolejność wyboru:</p>
 <table>
 <tr><th>Gdzie</th><th>Jak</th><th>Uwagi</th></tr>
 <tr><td><b>Oracle na koncie z labów</b> (najlepsze)</td><td>terminal: <code>rlwrap -ir sqlplus</code></td><td>to samo, czym sprawdza prowadzący; login jak do poczty (<code>ab123456</code>), hasło ustawione na labie 1</td></tr>
 <tr><td>Postgres (jeśli jest w labie)</td><td><code>psql</code></td><td>sprawdź <code>which psql</code>; nie wiem, czy w labie jest serwer</td></tr>
-<tr><td>SQLite</td><td><code>sqlite3</code></td><td>tylko logika; składnia dat i rekurencji trochę inna, zob. <a href="#sqlite">niżej</a></td></tr>
+<tr><td>SQLite</td><td><code>sqlite3</code></td><td>tylko logika; składnia dat i rekurencji trochę inna, zob. <a href="#">niżej</a></td></tr>
 <tr class="noprint"><td>Piaskownica na tej stronie</td><td><a href="piaskownica.html">piaskownica.html</a></td><td>prawdziwy Postgres uruchamiany w przeglądarce (PGlite), dane z klasówek do załadowania jednym kliknięciem</td></tr>
 </table>
 
 <h3 id="sqlplus">sqlplus w labie krok po kroku</h3>
-<pre>cd ~/klasowka                 # katalog z plikiem danych (np. rejsy-oracle.sql) i zad1.sql …
-rlwrap -ir sqlplus             # login: ab123456, hasło: to z labów</pre>
-<pre>SET LINESIZE 200
-SET PAGESIZE 100
-SET DEFINE OFF                 -- żeby &amp; w danych nie pytał o zmienną
-SET SQLBLANKLINES ON           -- puste linie w środku zapytania nie przerywają
-@rejsy-oracle                  -- wykonuje rejsy-oracle.sql (rozszerzenie można pominąć)
-SELECT table_name FROM user_tables;   -- jakie mam tabele
-DESC rejs                      -- kolumny i typy
-@zad1                          -- uruchamia moje zapytanie
-/                              -- powtórz ostatnie zapytanie z bufora
-exit</pre>
+<pre><code>cd ~/klasowka                 # katalog z plikiem danych (np. rejsy-oracle.sql) i zad1.sql …
+rlwrap -ir sqlplus             # login: ab123456, hasło: <span class="hk">to</span> z labów</code></pre>
+<pre><code><span class="hk">SET</span> LINESIZE <span class="hn">200</span>
+<span class="hk">SET</span> PAGESIZE <span class="hn">100</span>
+<span class="hk">SET</span> DEFINE OFF                 <span class="hc">-- żeby &amp; w danych nie pytał o zmienną</span>
+<span class="hk">SET</span> SQLBLANKLINES <span class="hk">ON</span>           <span class="hc">-- puste linie w środku zapytania nie przerywają</span>
+@rejsy-oracle                  <span class="hc">-- wykonuje rejsy-oracle.sql (rozszerzenie można pominąć)</span>
+<span class="hk">SELECT</span> table_name <span class="hk">FROM</span> user_tables;   <span class="hc">-- jakie mam tabele</span>
+<span class="hk">DESC</span> rejs                      <span class="hc">-- kolumny i typy</span>
+@zad1                          <span class="hc">-- uruchamia moje zapytanie</span>
+/                              <span class="hc">-- powtórz ostatnie zapytanie z bufora</span>
+exit</code></pre>
 <ul>
 <li>Plik musi być w katalogu, z którego uruchomiono sqlplus, albo podaj pełną ścieżkę: <code>@/home/students/inf/a/ab123456/klasowka/zad1</code>.</li>
 <li>Edytuj plik w normalnym edytorze w drugim oknie i w sqlplus znowu wpisz <code>@zad1</code>. Strzałka w górę działa dzięki <code>rlwrap</code>.</li>
@@ -138,34 +57,34 @@ exit</pre>
 <li>Na koncie zostały tabele z labów/mikroprojektów o tych samych nazwach (np. <code>student</code>, <code>emp</code>).</li>
 </ul>
 <div class="two">
-<div><b>Oracle</b><pre>-- najpierw tabele, które mają klucze obce (dzieci),
--- albo CASCADE CONSTRAINTS i kolejność nie ma znaczenia
-DROP TABLE manifest CASCADE CONSTRAINTS;
-DROP TABLE rejs CASCADE CONSTRAINTS;
-DROP TABLE statek CASCADE CONSTRAINTS;
-DROP TABLE port CASCADE CONSTRAINTS;
-PURGE RECYCLEBIN;   -- opcjonalnie: sprząta kosz</pre>
+<div><b>Oracle</b><pre><code><span class="hc">-- najpierw tabele, które mają klucze obce (dzieci),</span>
+<span class="hc">-- albo CASCADE CONSTRAINTS i kolejność nie ma znaczenia</span>
+<span class="hk">DROP</span> <span class="hk">TABLE</span> manifest <span class="hk">CASCADE</span> <span class="hk">CONSTRAINTS</span>;
+<span class="hk">DROP</span> <span class="hk">TABLE</span> rejs <span class="hk">CASCADE</span> <span class="hk">CONSTRAINTS</span>;
+<span class="hk">DROP</span> <span class="hk">TABLE</span> statek <span class="hk">CASCADE</span> <span class="hk">CONSTRAINTS</span>;
+<span class="hk">DROP</span> <span class="hk">TABLE</span> port <span class="hk">CASCADE</span> <span class="hk">CONSTRAINTS</span>;
+<span class="hk">PURGE</span> <span class="hk">RECYCLEBIN</span>;   <span class="hc">-- opcjonalnie: sprząta kosz</span></code></pre>
 <p class="mut">Nie ma tabeli → <code>ORA-00942: table or view does not exist</code>; to niegroźne, sqlplus idzie dalej. <code>DROP TABLE IF EXISTS</code> działa dopiero od Oracle 23, w labie (21c) nie.</p>
-<pre>-- wygeneruj DROP-y dla wszystkich swoich tabel i skopiuj wynik:
-SELECT 'DROP TABLE ' || table_name || ' CASCADE CONSTRAINTS;'
-FROM user_tables;</pre></div>
-<div><b>Postgres</b><pre>DROP TABLE IF EXISTS manifest, rejs, statek, port CASCADE;</pre>
+<pre><code><span class="hc">-- wygeneruj DROP-y dla wszystkich swoich tabel i skopiuj wynik:</span>
+<span class="hk">SELECT</span> <span class="hs">'DROP TABLE '</span> || table_name || <span class="hs">' CASCADE CONSTRAINTS;'</span>
+<span class="hk">FROM</span> user_tables;</code></pre></div>
+<div><b>Postgres</b><pre><code><span class="hk">DROP</span> <span class="hk">TABLE</span> <span class="hk">IF</span> <span class="hk">EXISTS</span> manifest, rejs, statek, port <span class="hk">CASCADE</span>;</code></pre>
 <p class="mut">Albo nie usuwaj niczego, tylko pracuj w osobnym schemacie:</p>
-<pre>CREATE SCHEMA klas;
-SET search_path TO klas;
-\i rejsy-postgres.sql   -- psql: wykonaj plik
-\i zad1.sql</pre></div>
+<pre><code><span class="hk">CREATE</span> <span class="hk">SCHEMA</span> klas;
+<span class="hk">SET</span> search_path <span class="hk">TO</span> klas;
+\i rejsy-postgres.sql   <span class="hc">-- psql: wykonaj plik</span>
+\i zad1.sql</code></pre></div>
 </div>
 
 <h3 id="sqlite">SQLite — szybkie sprawdzanie logiki</h3>
-<pre>sqlite3                        -- baza w pamięci, znika po wyjściu
-.headers on
-.mode box                      -- ładne tabelki (starsze wersje: .mode column)
-.read rejsy-postgres.sql       -- wersja dla Postgresa ładuje się prawie bez zmian
+<pre><code>sqlite3                        <span class="hc">-- baza w pamięci, znika po wyjściu</span>
+.headers <span class="hk">on</span>
+.mode box                      <span class="hc">-- ładne tabelki (starsze wersje: .mode column)</span>
+.read rejsy-postgres.sql       <span class="hc">-- wersja dla Postgresa ładuje się prawie bez zmian</span>
 .read zad1.sql
-.tables                        -- lista tabel
-.schema rejs                   -- CREATE TABLE tabeli
-.quit</pre>
+.tables                        <span class="hc">-- lista tabel</span>
+.<span class="hk">schema</span> rejs                   <span class="hc">-- CREATE TABLE tabeli</span>
+.quit</code></pre>
 <table>
 <tr><th>W Oracle/Postgres</th><th>W SQLite</th></tr>
 <tr><td><code>FROM dual</code></td><td>brak tabeli dual; pisz <code>SELECT 1</code> bez FROM</td></tr>
@@ -178,8 +97,8 @@ SET search_path TO klas;
 </table>
 <p>Typy <code>VARCHAR2</code>, <code>NUMBER</code> SQLite przyjmuje bez marudzenia. Funkcje okna (<code>OVER</code>, <code>LAG</code>, <code>ROW_NUMBER</code>) działają.</p>
 
-<!-- ================================================================ -->
-<h2 id="bledy">2. Najczęstsze błędy i ich komunikaty</h2>
+<h2 id="bledy">Błędy i komunikaty</h2>
+
 <p class="mut">Komunikaty z Oracle 23. Oracle w labie to <b>21c</b>: ma czasem inny tekst przy tym samym kodzie, a w dwóch pierwszych wierszach zamiast nowych kodów daje <code>ORA-00933: SQL command not properly ended</code>. Szukaj po numerze.</p>
 <table>
 <tr><th>Komunikat</th><th>Przyczyna</th><th>Poprawka</th></tr>
@@ -199,12 +118,12 @@ SET search_path TO klas;
 <tr><td><code>ORA-01436: CONNECT BY loop in user data</code></td><td>cykl w CONNECT BY</td><td><code>CONNECT BY NOCYCLE</code></td></tr>
 <tr><td>PG: <code>operator does not exist: date - bigint</code></td><td><code>dzien - ROW_NUMBER() OVER (…)</code> (wynik ROW_NUMBER to bigint)</td><td><code>dzien - (ROW_NUMBER() OVER (…))::int</code></td></tr>
 <tr><td><code>ORA-01756: quoted string not properly terminated</code></td><td>apostrof w napisie</td><td><code>'Tom''s'</code></td></tr>
-<tr><td><code>ORA-00955: name is already used</code></td><td>CREATE TABLE drugi raz</td><td><a href="#drop">DROP TABLE</a></td></tr>
+<tr><td><code>ORA-00955: name is already used</code></td><td>CREATE TABLE drugi raz</td><td><a href="#">DROP TABLE</a></td></tr>
 <tr><td><code>ORA-00942: table or view does not exist</code></td><td>brak tabeli / literówka / dane niezaładowane</td><td><code>SELECT table_name FROM user_tables;</code></td></tr>
 <tr><td><code>ORA-32039: missing column alias list in recursive WITH</code></td><td>Oracle: <code>WITH t AS (… UNION ALL … FROM t)</code></td><td><code>WITH t(x, y) AS</code></td></tr>
 <tr><td><code>ORA-32040: missing UNION ALL in recursive WITH</code></td><td>Oracle: <code>UNION</code> w rekurencji</td><td><code>UNION ALL</code></td></tr>
-<tr><td><code>ORA-32044: cycle detected while executing recursive WITH</code></td><td>rekurencja wraca do tego samego wiersza</td><td>warunek stopu albo <code>CYCLE</code>, zob. <a href="#rek-cykl">cykle</a></td></tr>
-<tr><td>zapytanie wisi / nie kończy się (PG, SQLite; Oracle też, gdy w wierszu jest licznik)</td><td>rekurencja bez warunku stopu, cykl w grafie, albo wykładniczo wiele ścieżek</td><td>Ctrl+C; <a href="#rek-cykl">CYCLE / UNION / licznik ≤ liczba wierzchołków</a></td></tr>
+<tr><td><code>ORA-32044: cycle detected while executing recursive WITH</code></td><td>rekurencja wraca do tego samego wiersza</td><td>warunek stopu albo <code>CYCLE</code>, zob. <a href="#">cykle</a></td></tr>
+<tr><td>zapytanie wisi / nie kończy się (PG, SQLite; Oracle też, gdy w wierszu jest licznik)</td><td>rekurencja bez warunku stopu, cykl w grafie, albo wykładniczo wiele ścieżek</td><td>Ctrl+C; <a href="#">CYCLE / UNION / licznik ≤ liczba wierzchołków</a></td></tr>
 <tr><td><code>ORA-32486: unsupported operation in recursive branch</code><br>PG: <code>aggregate functions are not allowed in a recursive query's recursive term</code></td><td><code>MAX/COUNT/DISTINCT/GROUP BY</code> w kroku rekurencji</td><td>agreguj dopiero w końcowym SELECT</td></tr>
 <tr><td>PG: <code>relation "t" does not exist</code></td><td>brak <code>RECURSIVE</code></td><td><code>WITH RECURSIVE t(…) AS</code></td></tr>
 <tr><td>PG: <code>recursive query "p" column 2 has type character varying(20) in non-recursive term but type character varying overall</code></td><td>doklejasz napis w kroku, a start ma typ kolumny</td><td>w starcie <code>CAST(skad AS VARCHAR(1000))</code> albo <code>skad::text</code></td></tr>
@@ -213,8 +132,8 @@ SET search_path TO klas;
 <tr><td>sqlplus: <code>SP2-…</code> w środku zapytania</td><td>pusta linia w środku zapytania</td><td>usuń pustą linię albo <code>SET SQLBLANKLINES ON</code></td></tr>
 </table>
 
-<!-- ================================================================ -->
-<h2 id="roznice">3. Oracle vs Postgres</h2>
+<h2 id="roznice">Oracle vs Postgres</h2>
+
 <table>
 <tr><th>Co</th><th>Oracle</th><th>Postgres</th></tr>
 <tr><td>Rekurencja</td><td><code>WITH t(a, b) AS</code> (lista kolumn obowiązkowa), tylko <code>UNION ALL</code></td><td><code>WITH RECURSIVE t(a, b) AS</code>; <code>UNION</code> wolno (usuwa duplikaty, chroni przed cyklami)</td></tr>
@@ -233,36 +152,107 @@ SET search_path TO klas;
 <tr><td>Tylko w jednej</td><td><code>CONNECT BY</code>, <code>KEEP (DENSE_RANK FIRST …)</code>, <code>NVL</code></td><td><code>DISTINCT ON</code>, <code>FILTER (WHERE …)</code>, <code>::typ</code>, <code>generate_series</code></td></tr>
 </table>
 
-<!-- ================================================================ -->
-<h2 id="wzorce">4. Wzorce zapytań</h2>
-<p class="noprint" style="font-size:14px"><a href="#w-zera">zera (LEFT JOIN)</a> · <a href="#w-max">max z remisami</a> · <a href="#w-fetch">FETCH FIRST n</a> · <a href="#w-topn">top-N w grupie</a> · <a href="#w-wszystkie">dla wszystkich</a> · <a href="#w-notexists">NOT EXISTS</a> · <a href="#w-lag">LAG/LEAD</a> · <a href="#w-case">COUNT(CASE)</a> · <a href="#w-polowa">połowa</a> · <a href="#w-okno">suma narastająca</a> · <a href="#w-dni">kolejne dni</a> · <a href="#w-bilans">bilans</a> · <a href="#w-pary">pary</a> · <a href="#w-ostatni">ostatni w grupie</a></p>
+<h2 id="nulle">NULL-e: skąd się biorą i jak je obsłużyć</h2>
+
+<div class="box">NULL znaczy „nie wiadomo”. Każde porównanie z NULL-em (<code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>…) daje <b>UNKNOWN</b>, a <code>WHERE</code>/<code>HAVING</code>/<code>ON</code> przepuszczają tylko TRUE. Dlatego <code>x = NULL</code> nigdy nie jest prawdą: pisz <code>x IS NULL</code>.</div>
+
+<h3 id="n-skad">Skąd się biorą NULL-e (generowanie)</h3>
+<table>
+<tr><th>Źródło</th><th>Przykład</th><th>Wynik</th></tr>
+<tr><td>LEFT JOIN bez dopasowania</td><td><code>statek s LEFT JOIN rejs r …</code></td><td>kolumny <code>r.*</code> = NULL</td></tr>
+<tr><td>agregat z pustej grupy / pustej tabeli</td><td><code>SUM, AVG, MIN, MAX</code></td><td>NULL (<code>COUNT</code> daje 0)</td></tr>
+<tr><td>agregat bez GROUP BY na pustej tabeli</td><td><code>SELECT MAX(x) FROM t WHERE 1=0</code></td><td><b>jeden</b> wiersz z NULL (a nie zero wierszy)</td></tr>
+<tr><td>podzapytanie skalarne bez wierszy</td><td><code>(SELECT x FROM … WHERE …)</code></td><td>NULL</td></tr>
+<tr><td>brzeg okna</td><td><code>LAG(x)</code> w 1. wierszu, <code>LEAD(x)</code> w ostatnim</td><td>NULL (chyba że <code>LAG(x, 1, 0)</code>)</td></tr>
+<tr><td>CASE bez ELSE</td><td><code>CASE WHEN warunek THEN 1 END</code></td><td>NULL, gdy warunek nie zachodzi (dzięki temu <code>COUNT(CASE …)</code> działa)</td></tr>
+<tr><td>arytmetyka z NULL</td><td><code>solved - received</code>, gdy <code>solved</code> NULL</td><td>NULL</td></tr>
+<tr><td>celowo</td><td><code>NULLIF(y, 0)</code>, <code>CAST(NULL AS NUMBER)</code>, <code>SELECT a, NULL …</code> w UNION</td><td>NULL</td></tr>
+<tr><td>Oracle: pusty napis</td><td><code>''</code></td><td>to jest NULL (<code>'' IS NULL</code> → prawda)</td></tr>
+</table>
+
+<h3 id="n-coalesce">Zamiana NULL na wartość: COALESCE</h3>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> s.nazwa,
+       <span class="hf">COUNT</span>(r.numer)                       ile,          <span class="hc">-- COUNT nigdy nie daje NULL</span>
+       <span class="hf">COALESCE</span>(<span class="hf">SUM</span>(r.koniec - r.poczatek), <span class="hn">0</span>) czas_razem, <span class="hc">-- brak rejsów: 0 zamiast NULL</span>
+       <span class="hf">MAX</span>(r.koniec)                        ostatni       <span class="hc">-- brak rejsów: NULL (zostaw, jeśli treść tak chce)</span>
+<span class="hk">FROM</span> statek s <span class="hk">LEFT</span> <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.statek = s.nazwa
+<span class="hk">GROUP</span> <span class="hk">BY</span> s.nazwa;</code></pre>
+<ul>
+<li><code>COALESCE(a, b, c)</code>: pierwszy argument, który nie jest NULL (działa w obu bazach). Oracle ma też <code>NVL(a, b)</code>.</li>
+<li>COALESCE stawiaj <b>na zewnątrz</b> agregatu: <code>COALESCE(SUM(x), 0)</code>. <code>SUM(COALESCE(x, 0))</code> nie pomoże, gdy grupa jest pusta (brak wierszy).</li>
+<li>Treść mówi „wypisz NULL” → nie używaj COALESCE. Mówi „0” albo „dla każdego … liczbę” → COALESCE / COUNT.</li>
+<li>Typy argumentów muszą pasować: <code>COALESCE(liczba, 'brak')</code> to błąd. Liczbę zamień na tekst: <code>TO_CHAR(x)</code> / <code>x::text</code>.</li>
+</ul>
+
+<h3 id="n-nullif">Odwrotnie: NULLIF (np. dzielenie przez zero)</h3>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> numer, <span class="hn">100</span> * (koniec - poczatek) / <span class="hf">NULLIF</span>(poczatek, <span class="hn">0</span>) procent
+<span class="hk">FROM</span> rejs;                                         <span class="hc">-- poczatek = 0 → NULL zamiast błędu</span></code></pre>
+<p><code>NULLIF(a, b)</code> = NULL, gdy <code>a = b</code>, w przeciwnym razie <code>a</code>.</p>
+
+<h3 id="n-agregaty">Agregaty i NULL</h3>
+<pre data-t="gry"><code><span class="hk">SELECT</span> <span class="hf">COUNT</span>(*)      wszystkie,          <span class="hc">-- liczy wiersze</span>
+       <span class="hf">COUNT</span>(solved) rozwiazane,         <span class="hc">-- pomija NULL</span>
+       <span class="hf">COUNT</span>(<span class="hk">DISTINCT</span> receiver) adresaci,
+       <span class="hf">AVG</span>(solved - received) srednia    <span class="hc">-- średnia tylko z nie-NULL (NULL-e nie liczą się jak 0!)</span>
+<span class="hk">FROM</span> Challenge;</code></pre>
+<ul>
+<li><code>SUM/AVG/MIN/MAX</code> pomijają NULL-e. Jeśli NULL ma się liczyć jak 0: <code>AVG(COALESCE(x, 0))</code>.</li>
+<li><code>GROUP BY</code> i <code>DISTINCT</code> traktują wszystkie NULL-e jako jedną wartość (jedna grupa).</li>
+</ul>
+
+<h3 id="n-porownania">Porównania i warunki</h3>
+<table>
+<tr><th>Zapis</th><th>Co się dzieje</th></tr>
+<tr><td><code>WHERE solved = NULL</code></td><td>zawsze pusto → <code>WHERE solved IS NULL</code></td></tr>
+<tr><td><code>WHERE skad &lt;&gt; 'Ceres'</code></td><td>wiersze z <code>skad</code> = NULL też odpadają → dopisz <code>OR skad IS NULL</code>, jeśli mają zostać</td></tr>
+<tr><td><code>x NOT IN (SELECT y …)</code></td><td>jeden NULL wśród <code>y</code> → wynik pusty → <code>NOT EXISTS</code></td></tr>
+<tr><td><code>a = b</code>, gdy oba NULL</td><td>nie jest prawdą (złączenie po kolumnie z NULL-ami ich nie połączy). „Równe albo oba NULL”: <code>(a = b OR (a IS NULL AND b IS NULL))</code>; PG: <code>a IS NOT DISTINCT FROM b</code></td></tr>
+<tr><td><code>NOT (warunek z NULL)</code></td><td>dalej UNKNOWN, więc odpada</td></tr>
+<tr><td><code>CASE WHEN x = NULL …</code></td><td>nigdy nie wejdzie → <code>CASE WHEN x IS NULL …</code></td></tr>
+</table>
+
+<h3 id="n-sort">Sortowanie, napisy, funkcje</h3>
+<ul>
+<li><b>ORDER BY:</b> w obu bazach NULL jest „największy”: na końcu przy <code>ASC</code>, na początku przy <code>DESC</code>. Zmiana: <code>ORDER BY x DESC NULLS LAST</code> (oba).</li>
+<li><b>Sklejanie napisów:</b> Oracle: <code>'a' || NULL = 'a'</code>; Postgres: <code>'a' || NULL = NULL</code> (użyj <code>CONCAT('a', NULL)</code> = <code>'a'</code>).</li>
+<li><b>GREATEST/LEAST:</b> Oracle: NULL w argumencie → NULL; Postgres: NULL-e pomija.</li>
+<li><b>Funkcje okna:</b> <code>SUM(x) OVER (…)</code> pomija NULL-e, <code>RANK</code> sortuje je zgodnie z regułą ORDER BY wyżej.</li>
+<li><b>UNIQUE</b> pozwala na wiele NULL-i; <b>PRIMARY KEY</b> nie pozwala na żaden.</li>
+</ul>
+<pre data-t="rejsy-ora"><code><span class="hk">SELECT</span> <span class="hs">'a'</span> || <span class="hk">NULL</span> sklejone,                          <span class="hc">-- Oracle: 'a'</span>
+       <span class="hf">COALESCE</span>(<span class="hk">NULL</span>, <span class="hk">NULL</span>, <span class="hn">3</span>) c,                     <span class="hc">-- 3</span>
+       <span class="hf">NULLIF</span>(<span class="hn">5</span>, <span class="hn">5</span>) n,                                <span class="hc">-- NULL</span>
+       <span class="hk">CASE</span> <span class="hk">WHEN</span> <span class="hk">NULL</span> = <span class="hk">NULL</span> <span class="hk">THEN</span> <span class="hs">'tak'</span> <span class="hk">ELSE</span> <span class="hs">'nie'</span> <span class="hk">END</span> porownanie   <span class="hc">-- 'nie'</span>
+<span class="hk">FROM</span> <span class="hk">dual</span>;</code></pre>
+
+<h2 id="wzorce">Wzorce: złączenia i agregacja</h2>
 
 <h3 id="w-zera">„Dla każdego X” razem z tymi, które nic nie mają → LEFT JOIN + COUNT(kolumna)</h3>
-<pre data-t="rejsy">SELECT s.nazwa, COUNT(r.numer) ile_rejsow      -- COUNT(*) dałby 1 zamiast 0!
-FROM statek s LEFT JOIN rejs r ON r.statek = s.nazwa
-GROUP BY s.nazwa;</pre>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> s.nazwa, <span class="hf">COUNT</span>(r.numer) ile_rejsow      <span class="hc">-- COUNT(*) dałby 1 zamiast 0!</span>
+<span class="hk">FROM</span> statek s <span class="hk">LEFT</span> <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.statek = s.nazwa
+<span class="hk">GROUP</span> <span class="hk">BY</span> s.nazwa;</code></pre>
 <p>Warunek na tabelę „po prawej” piszesz w <code>ON</code>, nie w <code>WHERE</code>. <code>WHERE r.koniec &gt; 1000</code> wyrzuciłby statki bez rejsów, bo dla nich <code>r.koniec</code> to NULL. SUM/AVG/MAX z pustej grupy dają NULL; jeśli ma być 0, użyj <code>COALESCE(SUM(…), 0)</code>.</p>
 
 <h3 id="w-max">Wszystkie z maksymalną wartością (remisy!)</h3>
-<pre data-t="rejsy">WITH c AS (SELECT statek, COUNT(*) ile FROM rejs GROUP BY statek)
-SELECT statek FROM c WHERE ile = (SELECT MAX(ile) FROM c);</pre>
-<pre data-t="rejsy">-- to samo krócej (Oracle 12+, PG 13+)
-SELECT statek FROM rejs GROUP BY statek
-ORDER BY COUNT(*) DESC FETCH FIRST 1 ROWS WITH TIES;</pre>
-<pre data-t="rejsy">-- maksimum w każdej grupie: RANK (remisy dostają ten sam numer)
-SELECT rejs, towar, ilosc FROM (
-  SELECT m.*, RANK() OVER (PARTITION BY rejs ORDER BY ilosc DESC) rk FROM manifest m) x
-WHERE rk = 1;</pre>
+<pre data-t="rejsy"><code><span class="hk">WITH</span> c <span class="hk">AS</span> (<span class="hk">SELECT</span> statek, <span class="hf">COUNT</span>(*) ile <span class="hk">FROM</span> rejs <span class="hk">GROUP</span> <span class="hk">BY</span> statek)
+<span class="hk">SELECT</span> statek <span class="hk">FROM</span> c <span class="hk">WHERE</span> ile = (<span class="hk">SELECT</span> <span class="hf">MAX</span>(ile) <span class="hk">FROM</span> c);</code></pre>
+<pre data-t="rejsy"><code><span class="hc">-- to samo krócej (Oracle 12+, PG 13+)</span>
+<span class="hk">SELECT</span> statek <span class="hk">FROM</span> rejs <span class="hk">GROUP</span> <span class="hk">BY</span> statek
+<span class="hk">ORDER</span> <span class="hk">BY</span> <span class="hf">COUNT</span>(*) <span class="hk">DESC</span> <span class="hk">FETCH</span> <span class="hk">FIRST</span> <span class="hn">1</span> <span class="hk">ROWS</span> <span class="hk">WITH</span> <span class="hk">TIES</span>;</code></pre>
+<pre data-t="rejsy"><code><span class="hc">-- maksimum w każdej grupie: RANK (remisy dostają ten sam numer)</span>
+<span class="hk">SELECT</span> rejs, towar, ilosc <span class="hk">FROM</span> (
+  <span class="hk">SELECT</span> m.*, <span class="hf">RANK</span>() <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> rejs <span class="hk">ORDER</span> <span class="hk">BY</span> ilosc <span class="hk">DESC</span>) rk <span class="hk">FROM</span> manifest m) x
+<span class="hk">WHERE</span> rk = <span class="hn">1</span>;</code></pre>
 
 <h3 id="w-fetch">Pierwsze n wierszy → FETCH FIRST n ROWS ONLY</h3>
-<pre data-t="rejsy">SELECT numer, koniec - poczatek czas FROM rejs
-ORDER BY czas DESC
-FETCH FIRST 3 ROWS ONLY;                 -- Oracle 12+ i Postgres; ORDER BY przed FETCH</pre>
-<pre data-t="rejsy">SELECT numer FROM rejs ORDER BY numer
-OFFSET 2 ROWS FETCH NEXT 3 ROWS ONLY;    -- pomiń 2, weź 3 (wiersze 3–5)</pre>
-<pre data-t="rejsy">SELECT numer, koniec - poczatek czas FROM rejs
-ORDER BY czas DESC
-FETCH FIRST 1 ROWS WITH TIES;            -- + wszystkie remisujące z ostatnim</pre>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> numer, koniec - poczatek czas <span class="hk">FROM</span> rejs
+<span class="hk">ORDER</span> <span class="hk">BY</span> czas <span class="hk">DESC</span>
+<span class="hk">FETCH</span> <span class="hk">FIRST</span> <span class="hn">3</span> <span class="hk">ROWS</span> <span class="hk">ONLY</span>;                 <span class="hc">-- Oracle 12+ i Postgres; ORDER BY przed FETCH</span></code></pre>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> numer <span class="hk">FROM</span> rejs <span class="hk">ORDER</span> <span class="hk">BY</span> numer
+<span class="hk">OFFSET</span> <span class="hn">2</span> <span class="hk">ROWS</span> <span class="hk">FETCH</span> <span class="hk">NEXT</span> <span class="hn">3</span> <span class="hk">ROWS</span> <span class="hk">ONLY</span>;    <span class="hc">-- pomiń 2, weź 3 (wiersze 3–5)</span></code></pre>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> numer, koniec - poczatek czas <span class="hk">FROM</span> rejs
+<span class="hk">ORDER</span> <span class="hk">BY</span> czas <span class="hk">DESC</span>
+<span class="hk">FETCH</span> <span class="hk">FIRST</span> <span class="hn">1</span> <span class="hk">ROWS</span> <span class="hk">WITH</span> <span class="hk">TIES</span>;            <span class="hc">-- + wszystkie remisujące z ostatnim</span></code></pre>
 <ul>
 <li>Bez <code>ORDER BY</code> „pierwsze” wiersze są losowe.</li>
 <li><code>ONLY</code> ucina remisy, więc do zadań typu „największy” używaj <code>WITH TIES</code> albo <code>= (SELECT MAX …)</code>.</li>
@@ -271,105 +261,108 @@ FETCH FIRST 1 ROWS WITH TIES;            -- + wszystkie remisujące z ostatnim</
 <li>Top-n <b>w każdej grupie</b> nie da się zrobić przez FETCH, tylko przez <code>ROW_NUMBER</code> (niżej).</li>
 </ul>
 
-<h3 id="w-topn">Top-N w każdej grupie</h3>
-<pre data-t="rejsy">SELECT rejs, SUM(ilosc) trzy_najciezsze FROM (
-  SELECT rejs, ilosc, ROW_NUMBER() OVER (PARTITION BY rejs ORDER BY ilosc DESC) rn
-  FROM manifest) x
-WHERE rn &lt;= 3
-GROUP BY rejs;</pre>
-<p class="mut"><code>ROW_NUMBER</code> = 1,2,3,4 (remisy rozbija dowolnie), <code>RANK</code> = 1,1,3, <code>DENSE_RANK</code> = 1,1,2.</p>
-
 <h3 id="w-wszystkie">„Dla wszystkich” (dzielenie relacji) → podwójne NOT EXISTS</h3>
-<pre data-t="gry">-- zagadki rozwiązane przez każdego gracza poza autorem
-SELECT z.id FROM Puzzle z
-WHERE NOT EXISTS (                       -- nie ma gracza, który
-  SELECT 1 FROM Player p
-  WHERE p.name &lt;&gt; z.author AND NOT EXISTS (   -- jej nie rozwiązał
-    SELECT 1 FROM Challenge c
-    WHERE c.puzzle = z.id AND c.receiver = p.name AND c.solved IS NOT NULL));</pre>
-<pre data-t="gry">-- wersja przez liczenie
-SELECT z.id FROM Puzzle z
-LEFT JOIN Challenge c ON c.puzzle = z.id AND c.solved IS NOT NULL
-GROUP BY z.id
-HAVING COUNT(DISTINCT c.receiver) = (SELECT COUNT(*) FROM Player) - 1;</pre>
+<pre data-t="gry"><code><span class="hc">-- zagadki rozwiązane przez każdego gracza poza autorem</span>
+<span class="hk">SELECT</span> z.id <span class="hk">FROM</span> Puzzle z
+<span class="hk">WHERE</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (                       <span class="hc">-- nie ma gracza, który</span>
+  <span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> Player p
+  <span class="hk">WHERE</span> p.name &lt;&gt; z.author <span class="hk">AND</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (   <span class="hc">-- jej nie rozwiązał</span>
+    <span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> Challenge c
+    <span class="hk">WHERE</span> c.puzzle = z.id <span class="hk">AND</span> c.receiver = p.name <span class="hk">AND</span> c.solved <span class="hk">IS</span> <span class="hk">NOT</span> <span class="hk">NULL</span>));</code></pre>
+<pre data-t="gry"><code><span class="hc">-- wersja przez liczenie</span>
+<span class="hk">SELECT</span> z.id <span class="hk">FROM</span> Puzzle z
+<span class="hk">LEFT</span> <span class="hk">JOIN</span> Challenge c <span class="hk">ON</span> c.puzzle = z.id <span class="hk">AND</span> c.solved <span class="hk">IS</span> <span class="hk">NOT</span> <span class="hk">NULL</span>
+<span class="hk">GROUP</span> <span class="hk">BY</span> z.id
+<span class="hk">HAVING</span> <span class="hf">COUNT</span>(<span class="hk">DISTINCT</span> c.receiver) = (<span class="hk">SELECT</span> <span class="hf">COUNT</span>(*) <span class="hk">FROM</span> Player) - <span class="hn">1</span>;</code></pre>
 
 <h3 id="w-notexists">Nie ma pary → NOT EXISTS (nie NOT IN)</h3>
-<pre data-t="rejsy">SELECT p.nazwa FROM port p                 -- porty, z których nic nie wypłynęło
-WHERE NOT EXISTS (SELECT 1 FROM rejs r WHERE r.skad = p.nazwa);</pre>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> p.nazwa <span class="hk">FROM</span> port p                 <span class="hc">-- porty, z których nic nie wypłynęło</span>
+<span class="hk">WHERE</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (<span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> rejs r <span class="hk">WHERE</span> r.skad = p.nazwa);</code></pre>
 <div class="box bad"><code>x NOT IN (SELECT kol …)</code> daje <b>pusty wynik</b>, jeśli podzapytanie zwróci choć jeden NULL. <code>NOT EXISTS</code> nie ma tego problemu.</div>
 
-<h3 id="w-lag">Poprzedni / następny wiersz → LAG / LEAD</h3>
-<pre data-t="rejsy">SELECT statek, numer, skad,
-       LAG(dokad)  OVER (PARTITION BY statek ORDER BY poczatek) poprz_dokad,
-       LEAD(numer) OVER (PARTITION BY statek ORDER BY poczatek) nast_rejs
-FROM rejs;</pre>
-<p class="mut">Pierwszy w grupie ma <code>LAG = NULL</code>; warunek <code>poprz_dokad &lt;&gt; skad</code> sam go odrzuci. Domyślna wartość: <code>LAG(dokad, 1, 'brak')</code>.</p>
-
 <h3 id="w-case">Agregacja warunkowa (kilka liczników w jednym przejściu)</h3>
-<pre data-t="gry">SELECT receiver,
-       COUNT(*) wszystkie,
-       COUNT(solved) rozwiazane,                         -- COUNT(kol) pomija NULL
-       COUNT(CASE WHEN solved = received THEN 1 END) tego_samego_dnia,
-       SUM(CASE WHEN solved IS NULL THEN 1 ELSE 0 END) nierozwiazane
-FROM Challenge GROUP BY receiver;</pre>
+<pre data-t="gry"><code><span class="hk">SELECT</span> receiver,
+       <span class="hf">COUNT</span>(*) wszystkie,
+       <span class="hf">COUNT</span>(solved) rozwiazane,                         <span class="hc">-- COUNT(kol) pomija NULL</span>
+       <span class="hf">COUNT</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> solved = received <span class="hk">THEN</span> <span class="hn">1</span> <span class="hk">END</span>) tego_samego_dnia,
+       <span class="hf">SUM</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> solved <span class="hk">IS</span> <span class="hk">NULL</span> <span class="hk">THEN</span> <span class="hn">1</span> <span class="hk">ELSE</span> <span class="hn">0</span> <span class="hk">END</span>) nierozwiazane
+<span class="hk">FROM</span> Challenge <span class="hk">GROUP</span> <span class="hk">BY</span> receiver;</code></pre>
 
 <h3 id="w-polowa">„Co najmniej połowa” bez dzielenia</h3>
-<pre>HAVING 2 * SUM(CASE WHEN warunek THEN 1 ELSE 0 END) &gt;= COUNT(*)</pre>
-
-<h3 id="w-okno">Suma narastająca, średnia z grupy przy każdym wierszu</h3>
-<pre data-t="rejsy">SELECT numer, statek, poczatek,
-       COUNT(*) OVER (PARTITION BY statek ORDER BY poczatek
-                      ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) ktory_rejs,
-       AVG(koniec - poczatek) OVER (PARTITION BY statek) sredni_czas_statku
-FROM rejs;</pre>
-
-<h3 id="w-dni">Kolejne dni / kolejne wartości (gaps and islands)</h3>
-<pre data-t="gry">-- najdłuższa seria kolejnych dni, w których gracz coś dostał
-WITH d AS (SELECT DISTINCT receiver, received dzien FROM Challenge),
-g AS (SELECT receiver, dzien,
-             dzien - ROW_NUMBER() OVER (PARTITION BY receiver ORDER BY dzien) grp
-      FROM d)                       -- PG: dzien - (ROW_NUMBER() OVER (…))::int
-SELECT receiver, MAX(dl) najdluzsza FROM (
-  SELECT receiver, grp, COUNT(*) dl FROM g GROUP BY receiver, grp) x
-GROUP BY receiver;</pre>
-<p>Dla kolejnych dni <code>dzien − numer_kolejny</code> jest stałe, więc ta różnica identyfikuje serię. Działa też dla liczb całkowitych (<code>x − ROW_NUMBER()</code>). Wymaga unikalnych wartości, stąd <code>DISTINCT</code>.</p>
+<pre><code><span class="hk">HAVING</span> <span class="hn">2</span> * <span class="hf">SUM</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> warunek <span class="hk">THEN</span> <span class="hn">1</span> <span class="hk">ELSE</span> <span class="hn">0</span> <span class="hk">END</span>) &gt;= <span class="hf">COUNT</span>(*)</code></pre>
 
 <h3 id="w-bilans">Ruch w obie strony (bilans) → UNION ALL dwóch kierunków</h3>
-<pre data-t="rejsy">SELECT p.nazwa, COALESCE(SUM(x.il), 0) bilans
-FROM port p LEFT JOIN (
-  SELECT r.dokad port, m.ilosc il FROM rejs r JOIN manifest m ON m.rejs = r.numer
-  UNION ALL
-  SELECT r.skad, -m.ilosc FROM rejs r JOIN manifest m ON m.rejs = r.numer) x
-  ON x.port = p.nazwa
-GROUP BY p.nazwa
-ORDER BY bilans DESC;</pre>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> p.nazwa, <span class="hf">COALESCE</span>(<span class="hf">SUM</span>(x.il), <span class="hn">0</span>) bilans
+<span class="hk">FROM</span> port p <span class="hk">LEFT</span> <span class="hk">JOIN</span> (
+  <span class="hk">SELECT</span> r.dokad port, m.ilosc il <span class="hk">FROM</span> rejs r <span class="hk">JOIN</span> manifest m <span class="hk">ON</span> m.rejs = r.numer
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> r.skad, -m.ilosc <span class="hk">FROM</span> rejs r <span class="hk">JOIN</span> manifest m <span class="hk">ON</span> m.rejs = r.numer) x
+  <span class="hk">ON</span> x.port = p.nazwa
+<span class="hk">GROUP</span> <span class="hk">BY</span> p.nazwa
+<span class="hk">ORDER</span> <span class="hk">BY</span> bilans <span class="hk">DESC</span>;</code></pre>
 <p class="mut"><code>UNION</code> usunąłby dwa takie same wiersze (np. dwa ładunki po 100). Do sumowania zawsze <code>UNION ALL</code>.</p>
 
 <h3 id="w-pary">Pary bez powtórzeń / samozłączenie</h3>
-<pre data-t="rejsy">SELECT a.numer, b.numer                  -- pary rejsów tego samego statku
-FROM rejs a JOIN rejs b ON a.statek = b.statek AND a.numer &lt; b.numer;</pre>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> a.numer, b.numer                  <span class="hc">-- pary rejsów tego samego statku</span>
+<span class="hk">FROM</span> rejs a <span class="hk">JOIN</span> rejs b <span class="hk">ON</span> a.statek = b.statek <span class="hk">AND</span> a.numer &lt; b.numer;</code></pre>
 
 <h3 id="w-ostatni">Ostatni / pierwszy wiersz w grupie</h3>
-<pre data-t="rejsy">SELECT statek, numer, dokad FROM rejs r
-WHERE poczatek = (SELECT MAX(poczatek) FROM rejs r2 WHERE r2.statek = r.statek);</pre>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> statek, numer, dokad <span class="hk">FROM</span> rejs r
+<span class="hk">WHERE</span> poczatek = (<span class="hk">SELECT</span> <span class="hf">MAX</span>(poczatek) <span class="hk">FROM</span> rejs r2 <span class="hk">WHERE</span> r2.statek = r.statek);</code></pre>
 
-<!-- ================================================================ -->
-<h2 id="rek">5. Rekurencja</h2>
+<h2 id="okna">Wzorce: funkcje okna</h2>
+
+<p class="mut">Składnia: <code>f(…) OVER (PARTITION BY grupa ORDER BY kolejność [ROWS BETWEEN …])</code>. Liczy się po WHERE/GROUP BY, przed ORDER BY; nie wolno jej używać w WHERE, więc filtrujesz piętro wyżej.</p>
+<h3 id="w-topn">Top-N w każdej grupie</h3>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> rejs, <span class="hf">SUM</span>(ilosc) trzy_najciezsze <span class="hk">FROM</span> (
+  <span class="hk">SELECT</span> rejs, ilosc, <span class="hf">ROW_NUMBER</span>() <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> rejs <span class="hk">ORDER</span> <span class="hk">BY</span> ilosc <span class="hk">DESC</span>) rn
+  <span class="hk">FROM</span> manifest) x
+<span class="hk">WHERE</span> rn &lt;= <span class="hn">3</span>
+<span class="hk">GROUP</span> <span class="hk">BY</span> rejs;</code></pre>
+<p class="mut"><code>ROW_NUMBER</code> = 1,2,3,4 (remisy rozbija dowolnie), <code>RANK</code> = 1,1,3, <code>DENSE_RANK</code> = 1,1,2.</p>
+
+<h3 id="w-lag">Poprzedni / następny wiersz → LAG / LEAD</h3>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> statek, numer, skad,
+       <span class="hf">LAG</span>(dokad)  <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> statek <span class="hk">ORDER</span> <span class="hk">BY</span> poczatek) poprz_dokad,
+       <span class="hf">LEAD</span>(numer) <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> statek <span class="hk">ORDER</span> <span class="hk">BY</span> poczatek) nast_rejs
+<span class="hk">FROM</span> rejs;</code></pre>
+<p class="mut">Pierwszy w grupie ma <code>LAG = NULL</code>; warunek <code>poprz_dokad &lt;&gt; skad</code> sam go odrzuci. Domyślna wartość: <code>LAG(dokad, 1, 'brak')</code>.</p>
+
+<h3 id="w-okno">Suma narastająca, średnia z grupy przy każdym wierszu</h3>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> numer, statek, poczatek,
+       <span class="hf">COUNT</span>(*) <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> statek <span class="hk">ORDER</span> <span class="hk">BY</span> poczatek
+                      <span class="hk">ROWS</span> <span class="hk">BETWEEN</span> <span class="hk">UNBOUNDED</span> <span class="hk">PRECEDING</span> <span class="hk">AND</span> <span class="hk">CURRENT</span> <span class="hk">ROW</span>) ktory_rejs,
+       <span class="hf">AVG</span>(koniec - poczatek) <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> statek) sredni_czas_statku
+<span class="hk">FROM</span> rejs;</code></pre>
+
+<h3 id="w-dni">Kolejne dni / kolejne wartości (gaps and islands)</h3>
+<pre data-t="gry"><code><span class="hc">-- najdłuższa seria kolejnych dni, w których gracz coś dostał</span>
+<span class="hk">WITH</span> d <span class="hk">AS</span> (<span class="hk">SELECT</span> <span class="hk">DISTINCT</span> receiver, received dzien <span class="hk">FROM</span> Challenge),
+g <span class="hk">AS</span> (<span class="hk">SELECT</span> receiver, dzien,
+             dzien - <span class="hf">ROW_NUMBER</span>() <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> receiver <span class="hk">ORDER</span> <span class="hk">BY</span> dzien) grp
+      <span class="hk">FROM</span> d)                       <span class="hc">-- PG: dzien - (ROW_NUMBER() OVER (…))::int</span>
+<span class="hk">SELECT</span> receiver, <span class="hf">MAX</span>(dl) najdluzsza <span class="hk">FROM</span> (
+  <span class="hk">SELECT</span> receiver, grp, <span class="hf">COUNT</span>(*) dl <span class="hk">FROM</span> g <span class="hk">GROUP</span> <span class="hk">BY</span> receiver, grp) x
+<span class="hk">GROUP</span> <span class="hk">BY</span> receiver;</code></pre>
+<p>Dla kolejnych dni <code>dzien − numer_kolejny</code> jest stałe, więc ta różnica identyfikuje serię. Działa też dla liczb całkowitych (<code>x − ROW_NUMBER()</code>). Wymaga unikalnych wartości, stąd <code>DISTINCT</code>.</p>
+
+<h2 id="rek">Rekurencja: składnia i lista kontrolna</h2>
+
 <div class="two">
-<div><b>Oracle</b><pre>WITH t (kol1, kol2) AS (       -- lista kolumn OBOWIĄZKOWA
-  SELECT …  FROM …             -- start (kotwica)
-  UNION ALL                    -- tylko UNION ALL
-  SELECT …  FROM t JOIN …      -- krok: t dokładnie raz
-  WHERE warunek_stopu
+<div><b>Oracle</b><pre><code><span class="hk">WITH</span> t (kol1, kol2) <span class="hk">AS</span> (       <span class="hc">-- lista kolumn OBOWIĄZKOWA</span>
+  <span class="hk">SELECT</span> …  <span class="hk">FROM</span> …             <span class="hc">-- start (kotwica)</span>
+  <span class="hk">UNION</span> <span class="hk">ALL</span>                    <span class="hc">-- tylko UNION ALL</span>
+  <span class="hk">SELECT</span> …  <span class="hk">FROM</span> t <span class="hk">JOIN</span> …      <span class="hc">-- krok: t dokładnie raz</span>
+  <span class="hk">WHERE</span> warunek_stopu
 )
-SELECT … FROM t;</pre></div>
-<div><b>Postgres</b><pre>WITH RECURSIVE t (kol1, kol2) AS (
-  SELECT …  FROM …
-  UNION ALL                    -- albo UNION: bez duplikatów
-  SELECT …  FROM t JOIN …
-  WHERE warunek_stopu
+<span class="hk">SELECT</span> … <span class="hk">FROM</span> t;</code></pre></div>
+<div><b>Postgres</b><pre><code><span class="hk">WITH</span> <span class="hk">RECURSIVE</span> t (kol1, kol2) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> …  <span class="hk">FROM</span> …
+  <span class="hk">UNION</span> <span class="hk">ALL</span>                    <span class="hc">-- albo UNION: bez duplikatów</span>
+  <span class="hk">SELECT</span> …  <span class="hk">FROM</span> t <span class="hk">JOIN</span> …
+  <span class="hk">WHERE</span> warunek_stopu
 )
-SELECT … FROM t;</pre></div>
+<span class="hk">SELECT</span> … <span class="hk">FROM</span> t;</code></pre></div>
 </div>
 <p><b>Jak to liczy:</b> t₀ = wynik startu. W kolejnym kroku zapytanie krokowe widzi <b>tylko wiersze dodane w poprzednim kroku</b> (nie całe t) i produkuje nowe. Kończy, gdy krok zwróci 0 wierszy. Wynik to suma wszystkich kroków.</p>
 
@@ -388,105 +381,113 @@ SELECT … FROM t;</pre></div>
 <li>Duplikaty: do jednego wiersza można dojść kilkoma drogami, więc w końcowym SELECT często <code>DISTINCT</code> albo <code>MIN/MAX</code>. Bez deduplikacji w kroku liczba ścieżek może rosnąć wykładniczo.</li>
 </ol>
 
-<h3 id="rek-przyklady">Przykłady</h3>
-<p><b>Liczby 1..10</b></p>
-<div class="two"><div><pre data-t="ora">WITH t (n) AS (
-  SELECT 1 FROM dual
-  UNION ALL
-  SELECT n + 1 FROM t WHERE n &lt; 10)
-SELECT SUM(n) FROM t;</pre></div>
-<div><pre data-t="pg">WITH RECURSIVE t (n) AS (
-  SELECT 1
-  UNION ALL
-  SELECT n + 1 FROM t WHERE n &lt; 10)
-SELECT SUM(n) FROM t;</pre></div></div>
+<h2 id="rek-przyklady">Rekurencja: przykłady</h2>
 
-<p><b>Osiągalność w czasie</b> (z jednego punktu; 2023/24 zad. 5): stop wynika z tego, że czas rośnie.</p>
-<pre data-t="rejsy-rek">WITH inf (numer, dokad, koniec) AS (
-  SELECT numer, dokad, koniec FROM rejs WHERE numer = 111
-  UNION ALL
-  SELECT r.numer, r.dokad, r.koniec
-  FROM inf i JOIN rejs r ON r.skad = i.dokad AND r.poczatek &gt; i.koniec)
-SELECT dokad, MIN(koniec) kiedy FROM inf GROUP BY dokad;</pre>
+<h3 id="r-liczby">Liczby 1..10</h3>
+<div class="two"><div><pre data-t="ora"><code><span class="hk">WITH</span> t (n) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> <span class="hk">dual</span>
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> n + <span class="hn">1</span> <span class="hk">FROM</span> t <span class="hk">WHERE</span> n &lt; <span class="hn">10</span>)
+<span class="hk">SELECT</span> <span class="hf">SUM</span>(n) <span class="hk">FROM</span> t;</code></pre></div>
+<div><pre data-t="pg"><code><span class="hk">WITH</span> <span class="hk">RECURSIVE</span> t (n) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> <span class="hn">1</span>
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> n + <span class="hn">1</span> <span class="hk">FROM</span> t <span class="hk">WHERE</span> n &lt; <span class="hn">10</span>)
+<span class="hk">SELECT</span> <span class="hf">SUM</span>(n) <span class="hk">FROM</span> t;</code></pre></div></div>
 
-<p><b>Z każdego punktu naraz</b>: dodaj kolumnę źródła i startuj od wszystkich wierszy (2023/24 zad. 6).</p>
-<pre data-t="rejsy-rek">WITH inf (src, numer, dokad, koniec) AS (
-  SELECT numer, numer, dokad, koniec FROM rejs
-  UNION ALL
-  SELECT i.src, r.numer, r.dokad, r.koniec
-  FROM inf i JOIN rejs r ON r.skad = i.dokad AND r.poczatek &gt; i.koniec)
-SELECT src, COUNT(DISTINCT numer) ile_zarazi FROM inf GROUP BY src;</pre>
+<h3 id="r-czas">Osiągalność w czasie</h3>
+<p>(z jednego punktu; 2023/24 zad. 5): stop wynika z tego, że czas rośnie.</p>
+<pre data-t="rejsy-rek"><code><span class="hk">WITH</span> inf (numer, dokad, koniec) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> numer, dokad, koniec <span class="hk">FROM</span> rejs <span class="hk">WHERE</span> numer = <span class="hn">111</span>
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> r.numer, r.dokad, r.koniec
+  <span class="hk">FROM</span> inf i <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.skad = i.dokad <span class="hk">AND</span> r.poczatek &gt; i.koniec)
+<span class="hk">SELECT</span> dokad, <span class="hf">MIN</span>(koniec) kiedy <span class="hk">FROM</span> inf <span class="hk">GROUP</span> <span class="hk">BY</span> dokad;</code></pre>
 
-<p id="rek-cykl"><b>Domknięcie przechodnie grafu z cyklami</b> (porty połączone rejsem, bez patrzenia na czas)</p>
-<div class="two"><div><b>Oracle: CYCLE</b><pre data-t="rejsy-ora">WITH path (a, b) AS (
-  SELECT skad, dokad FROM rejs
-  UNION ALL
-  SELECT p.a, r.dokad
-  FROM path p JOIN rejs r ON r.skad = p.b
-) CYCLE a, b SET cykl TO 1 DEFAULT 0
-SELECT DISTINCT a, b FROM path;</pre>
+<h3 id="r-kazdy">Z każdego punktu naraz</h3>
+<p>dodaj kolumnę źródła i startuj od wszystkich wierszy (2023/24 zad. 6).</p>
+<pre data-t="rejsy-rek"><code><span class="hk">WITH</span> inf (src, numer, dokad, koniec) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> numer, numer, dokad, koniec <span class="hk">FROM</span> rejs
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> i.src, r.numer, r.dokad, r.koniec
+  <span class="hk">FROM</span> inf i <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.skad = i.dokad <span class="hk">AND</span> r.poczatek &gt; i.koniec)
+<span class="hk">SELECT</span> src, <span class="hf">COUNT</span>(<span class="hk">DISTINCT</span> numer) ile_zarazi <span class="hk">FROM</span> inf <span class="hk">GROUP</span> <span class="hk">BY</span> src;</code></pre>
+
+<h3 id="rek-cykl">Domknięcie przechodnie grafu z cyklami</h3>
+<p>(porty połączone rejsem, bez patrzenia na czas)</p>
+<div class="two"><div><b>Oracle: CYCLE</b><pre data-t="rejsy-ora"><code><span class="hk">WITH</span> path (a, b) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> skad, dokad <span class="hk">FROM</span> rejs
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> p.a, r.dokad
+  <span class="hk">FROM</span> path p <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.skad = p.b
+) <span class="hk">CYCLE</span> a, b <span class="hk">SET</span> cykl <span class="hk">TO</span> <span class="hn">1</span> <span class="hk">DEFAULT</span> <span class="hn">0</span>
+<span class="hk">SELECT</span> <span class="hk">DISTINCT</span> a, b <span class="hk">FROM</span> path;</code></pre>
 <p class="mut">Wiersz, którego <code>(a, b)</code> powtarza się u przodka, dostaje <code>cykl = 1</code> i nie jest dalej rozwijany. Wiersze z cyklem też trafiają do wyniku, więc <code>DISTINCT</code>.</p></div>
-<div><b>Postgres: UNION</b><pre data-t="rejsy-pg">WITH RECURSIVE path (a, b) AS (
-  SELECT skad, dokad FROM rejs
-  UNION                       -- powtórzone (a,b) odpada
-  SELECT p.a, r.dokad
-  FROM path p JOIN rejs r ON r.skad = p.b
+<div><b>Postgres: UNION</b><pre data-t="rejsy-pg"><code><span class="hk">WITH</span> <span class="hk">RECURSIVE</span> path (a, b) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> skad, dokad <span class="hk">FROM</span> rejs
+  <span class="hk">UNION</span>                       <span class="hc">-- powtórzone (a,b) odpada</span>
+  <span class="hk">SELECT</span> p.a, r.dokad
+  <span class="hk">FROM</span> path p <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.skad = p.b
 )
-SELECT a, b FROM path;</pre>
+<span class="hk">SELECT</span> a, b <span class="hk">FROM</span> path;</code></pre>
 <p class="mut">Działa, bo w wierszu nie ma licznika. Gdyby był (<code>len</code>), każdy wiersz byłby nowy i pętla by nie ustała.</p></div></div>
-<p><b>Bez CYCLE/UNION: licznik ograniczony liczbą wierzchołków</b> (działa wszędzie, ale może być wolne)</p>
-<pre data-t="rejsy-rek">WITH path (a, b, n) AS (
-  SELECT skad, dokad, 1 FROM rejs
-  UNION ALL
-  SELECT p.a, r.dokad, p.n + 1
-  FROM path p JOIN rejs r ON r.skad = p.b
-  WHERE p.n &lt; (SELECT COUNT(*) FROM port))
-SELECT DISTINCT a, b FROM path;</pre>
+<h3 id="r-licznik">Bez CYCLE/UNION: licznik ≤ liczba wierzchołków</h3>
+<p>(działa wszędzie, ale może być wolne)</p>
+<pre data-t="rejsy-rek"><code><span class="hk">WITH</span> path (a, b, n) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> skad, dokad, <span class="hn">1</span> <span class="hk">FROM</span> rejs
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> p.a, r.dokad, p.n + <span class="hn">1</span>
+  <span class="hk">FROM</span> path p <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.skad = p.b
+  <span class="hk">WHERE</span> p.n &lt; (<span class="hk">SELECT</span> <span class="hf">COUNT</span>(*) <span class="hk">FROM</span> port))
+<span class="hk">SELECT</span> <span class="hk">DISTINCT</span> a, b <span class="hk">FROM</span> path;</code></pre>
 
-<p><b>Najkrótsza odległość w grafie z cyklami</b> (jak liczba Erdősa z mikroprojektu 4): ile kroków (wyzwań) dzieli Alicję od każdego gracza. Kolumna z licznikiem rośnie, więc <code>UNION</code> nie pomoże i potrzebne jest <code>CYCLE</code> po wierzchołku. Najmniejszą odległość bierze <code>MIN</code> na końcu. Liczba ścieżek może rosnąć wykładniczo; na małych danych to nie problem.</p>
-<div class="two"><div><b>Oracle</b><pre data-t="gry-ora">WITH odl (gracz, d) AS (
-  SELECT 'Alicja', 0 FROM dual
-  UNION ALL
-  SELECT c.receiver, o.d + 1
-  FROM odl o JOIN Challenge c ON c.sender = o.gracz
-) CYCLE gracz SET cykl TO 1 DEFAULT 0
-SELECT p.name, MIN(o.d) odleglosc        -- NULL = nieosiągalny
-FROM Player p LEFT JOIN odl o ON o.gracz = p.name
-GROUP BY p.name;</pre></div>
-<div><b>Postgres 14+</b><pre data-t="gry-pg">WITH RECURSIVE odl (gracz, d) AS (
-  SELECT CAST('Alicja' AS VARCHAR(20)), 0
-  UNION ALL
-  SELECT c.receiver, o.d + 1
-  FROM odl o JOIN Challenge c ON c.sender = o.gracz
-) CYCLE gracz SET cykl USING sciezka
-SELECT p.name, MIN(o.d) odleglosc
-FROM Player p LEFT JOIN odl o ON o.gracz = p.name
-GROUP BY p.name;</pre></div></div>
+<h3 id="r-odl">Najkrótsza odległość w grafie z cyklami</h3>
+<p>(jak liczba Erdősa z mikroprojektu 4): ile kroków (wyzwań) dzieli Alicję od każdego gracza. Kolumna z licznikiem rośnie, więc <code>UNION</code> nie pomoże i potrzebne jest <code>CYCLE</code> po wierzchołku. Najmniejszą odległość bierze <code>MIN</code> na końcu. Liczba ścieżek może rosnąć wykładniczo; na małych danych to nie problem.</p>
+<div class="two"><div><b>Oracle</b><pre data-t="gry-ora"><code><span class="hk">WITH</span> odl (gracz, d) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> <span class="hs">'Alicja'</span>, <span class="hn">0</span> <span class="hk">FROM</span> <span class="hk">dual</span>
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> c.receiver, o.d + <span class="hn">1</span>
+  <span class="hk">FROM</span> odl o <span class="hk">JOIN</span> Challenge c <span class="hk">ON</span> c.sender = o.gracz
+) <span class="hk">CYCLE</span> gracz <span class="hk">SET</span> cykl <span class="hk">TO</span> <span class="hn">1</span> <span class="hk">DEFAULT</span> <span class="hn">0</span>
+<span class="hk">SELECT</span> p.name, <span class="hf">MIN</span>(o.d) odleglosc        <span class="hc">-- NULL = nieosiągalny</span>
+<span class="hk">FROM</span> Player p <span class="hk">LEFT</span> <span class="hk">JOIN</span> odl o <span class="hk">ON</span> o.gracz = p.name
+<span class="hk">GROUP</span> <span class="hk">BY</span> p.name;</code></pre></div>
+<div><b>Postgres 14+</b><pre data-t="gry-pg"><code><span class="hk">WITH</span> <span class="hk">RECURSIVE</span> odl (gracz, d) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> <span class="hf">CAST</span>(<span class="hs">'Alicja'</span> <span class="hk">AS</span> <span class="hk">VARCHAR</span>(<span class="hn">20</span>)), <span class="hn">0</span>
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> c.receiver, o.d + <span class="hn">1</span>
+  <span class="hk">FROM</span> odl o <span class="hk">JOIN</span> Challenge c <span class="hk">ON</span> c.sender = o.gracz
+) <span class="hk">CYCLE</span> gracz <span class="hk">SET</span> cykl <span class="hk">USING</span> sciezka
+<span class="hk">SELECT</span> p.name, <span class="hf">MIN</span>(o.d) odleglosc
+<span class="hk">FROM</span> Player p <span class="hk">LEFT</span> <span class="hk">JOIN</span> odl o <span class="hk">ON</span> o.gracz = p.name
+<span class="hk">GROUP</span> <span class="hk">BY</span> p.name;</code></pre></div></div>
 
-<p><b>Najdłuższy łańcuch</b> (2025/26 zad. 4): licznik + MAX na końcu.</p>
-<pre data-t="gry-rek">WITH ch (puzzle, receiver, len) AS (
-  SELECT puzzle, receiver, 1 FROM Challenge
-  UNION ALL
-  SELECT c.puzzle, c.receiver, ch.len + 1
-  FROM ch JOIN Challenge c ON c.puzzle = ch.puzzle AND c.sender = ch.receiver)
-SELECT COALESCE(MAX(len), 0) FROM ch;</pre>
+<h3 id="r-lancuch">Najdłuższy łańcuch</h3>
+<p>(2025/26 zad. 4): licznik + MAX na końcu.</p>
+<pre data-t="gry-rek"><code><span class="hk">WITH</span> ch (puzzle, receiver, len) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> puzzle, receiver, <span class="hn">1</span> <span class="hk">FROM</span> Challenge
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> c.puzzle, c.receiver, ch.len + <span class="hn">1</span>
+  <span class="hk">FROM</span> ch <span class="hk">JOIN</span> Challenge c <span class="hk">ON</span> c.puzzle = ch.puzzle <span class="hk">AND</span> c.sender = ch.receiver)
+<span class="hk">SELECT</span> <span class="hf">COALESCE</span>(<span class="hf">MAX</span>(len), <span class="hn">0</span>) <span class="hk">FROM</span> ch;</code></pre>
 
-<p><b>Ścieżka jako napis</b></p>
-<pre data-t="rejsy-rek">WITH p (numer, dokad, koniec, trasa) AS (
-  SELECT numer, dokad, koniec, CAST(skad || '-&gt;' || dokad AS VARCHAR(1000))
-  FROM rejs WHERE numer = 111
-  UNION ALL
-  SELECT r.numer, r.dokad, r.koniec, CAST(p.trasa || '-&gt;' || r.dokad AS VARCHAR(1000))
-  FROM p JOIN rejs r ON r.skad = p.dokad AND r.poczatek &gt; p.koniec)
-SELECT numer, trasa FROM p;</pre>
+<h3 id="r-napis">Ścieżka jako napis</h3>
+<pre data-t="rejsy-rek"><code><span class="hk">WITH</span> p (numer, dokad, koniec, trasa) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> numer, dokad, koniec, <span class="hf">CAST</span>(skad || <span class="hs">'-&gt;'</span> || dokad <span class="hk">AS</span> <span class="hk">VARCHAR</span>(<span class="hn">1000</span>))
+  <span class="hk">FROM</span> rejs <span class="hk">WHERE</span> numer = <span class="hn">111</span>
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> r.numer, r.dokad, r.koniec, <span class="hf">CAST</span>(p.trasa || <span class="hs">'-&gt;'</span> || r.dokad <span class="hk">AS</span> <span class="hk">VARCHAR</span>(<span class="hn">1000</span>))
+  <span class="hk">FROM</span> p <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.skad = p.dokad <span class="hk">AND</span> r.poczatek &gt; p.koniec)
+<span class="hk">SELECT</span> numer, trasa <span class="hk">FROM</span> p;</code></pre>
 
-<h3 id="connectby">CONNECT BY (tylko Oracle)</h3>
-<pre data-t="rejsy-ora">SELECT numer, LEVEL, PRIOR numer poprzedni,
-       CONNECT_BY_ROOT numer start_rejs,
-       SYS_CONNECT_BY_PATH(dokad, '/') trasa
-FROM rejs
-START WITH numer = 111                                 -- korzenie
-CONNECT BY NOCYCLE skad = PRIOR dokad AND poczatek &gt; PRIOR koniec;</pre>
+<h2 id="connectby">CONNECT BY (tylko Oracle)</h2>
+
+<pre data-t="rejsy-ora"><code><span class="hk">SELECT</span> numer, <span class="hk">LEVEL</span>, <span class="hk">PRIOR</span> numer poprzedni,
+       <span class="hf">CONNECT_BY_ROOT</span> numer start_rejs,
+       <span class="hf">SYS_CONNECT_BY_PATH</span>(dokad, <span class="hs">'/'</span>) trasa
+<span class="hk">FROM</span> rejs
+<span class="hk">START</span> <span class="hk">WITH</span> numer = <span class="hn">111</span>                                 <span class="hc">-- korzenie</span>
+<span class="hk">CONNECT</span> <span class="hk">BY</span> <span class="hk">NOCYCLE</span> skad = <span class="hk">PRIOR</span> dokad <span class="hk">AND</span> poczatek &gt; <span class="hk">PRIOR</span> koniec;</code></pre>
 <ul>
 <li><code>PRIOR kol</code> to wartość z wiersza-<b>rodzica</b>, a kolumna bez PRIOR pochodzi z dziecka. <code>CONNECT BY PRIOR empno = mgr</code> oznacza, że dzieckiem jest ten, którego <code>mgr</code> = <code>empno</code> rodzica.</li>
 <li><code>LEVEL</code>: głębokość (korzeń = 1). <code>CONNECT_BY_ROOT kol</code>: wartość z korzenia. <code>SYS_CONNECT_BY_PATH(kol, '/')</code>: ścieżka.</li>
@@ -496,10 +497,10 @@ CONNECT BY NOCYCLE skad = PRIOR dokad AND poczatek &gt; PRIOR koniec;</pre>
 <li>Bez <code>START WITH</code> korzeniem jest każdy wiersz.</li>
 </ul>
 
-<!-- ================================================================ -->
-<h2 id="laby">6. Polecenia użyte w labach (Moodle, Lab 1–4)</h2>
+<h2 id="laby">Z labów i mikroprojektów</h2>
+
 <p class="mut">Zakres klasówki: „do rekurencji”. Poniżej konstrukcje ze scenariuszy labów, które mogą być potrzebne.</p>
-<h3>Lab 4: rekurencja</h3>
+<h3 id="laby-lab-4-rekurencja">Lab 4: rekurencja</h3>
 <table>
 <tr><th>Konstrukcja</th><th>Przykład z labu (na tabeli emp)</th></tr>
 <tr><td><code>START WITH … CONNECT BY PRIOR …</code>, <code>LEVEL</code></td><td><code>SELECT empno, ename, PRIOR ename AS mgr_ename, LEVEL FROM emp START WITH mgr IS NULL CONNECT BY PRIOR empno = mgr;</code></td></tr>
@@ -512,10 +513,10 @@ CONNECT BY NOCYCLE skad = PRIOR dokad AND poczatek &gt; PRIOR koniec;</pre>
 <tr><td><code>CYCLE … SET … TO … DEFAULT …</code></td><td><code>WITH path (src, tgt) AS (…) CYCLE src, tgt SET cycle_found TO 1 DEFAULT 0 SELECT * FROM path;</code></td></tr>
 </table>
 <p class="mut">Zagadka z labu: co, jeśli start zwróci dwie kopie wiersza (1)? Każda rozwija się osobno, więc w wyniku wszystko jest dwa razy (UNION ALL nie usuwa duplikatów).</p>
-<h3>Lab 3: agregacja i funkcje okna</h3>
+<h3 id="laby-lab-3-agregacja-i-funkcje-okna">Lab 3: agregacja i funkcje okna</h3>
 <p><code>GROUP BY</code>, <code>HAVING</code>, <code>COUNT(*)</code>/<code>COUNT(kol)</code>/<code>COUNT(DISTINCT kol)</code>, <code>MIN/MAX/SUM/AVG</code> (pomijają NULL), <code>COALESCE</code>, <code>f(…) OVER (PARTITION BY … ORDER BY … ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)</code>, <code>n PRECEDING</code>, <code>n FOLLOWING</code>, <code>UNBOUNDED FOLLOWING</code>, <code>CURRENT ROW</code>; zadania z <code>LAG/LEAD</code> (poprzednik/następnik wg pensji).</p>
 <p class="mut">Kolejność wykonania: FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT (tu funkcje okna) → ORDER BY.</p>
-<h3>Lab 1–2: podstawy</h3>
+<h3 id="laby-lab-12-podstawy">Lab 1–2: podstawy</h3>
 <p><code>rlwrap -ir sqlplus</code>, <code>@plik</code>, <code>desc tabela</code>, <code>set linesize 200</code>, <code>SELECT table_name FROM user_tables</code>, <code>DISTINCT</code>, <code>LIKE '%A_ER'</code> (<code>%</code> = dowolny ciąg, <code>_</code> = jeden znak), <code>BETWEEN</code>, <code>IN</code>, <code>CREATE TABLE</code> (<code>NOT NULL, UNIQUE, PRIMARY KEY, DEFAULT, CHECK</code>), <code>ALTER TABLE</code>, <code>DROP TABLE</code>, <code>INSERT/UPDATE/DELETE</code>, złączenia i podzapytania (<code>EXISTS</code>, <code>IN</code>, <code>ANY/ALL</code>).</p>
 
 <h3 id="mikro">Z mikroprojektów</h3>
@@ -526,9 +527,9 @@ CONNECT BY NOCYCLE skad = PRIOR dokad AND poczatek &gt; PRIOR koniec;</pre>
 <li><b>MP5:</b> liczenie ścieżek długości k: zamiast k-krotnego złączenia agreguj po każdym kroku (<code>GROUP BY wierzchołek, SUM(ile)</code>). Duplikaty krawędzi liczą się wielokrotnie, a NULL-e w <code>tgt</code> nie łączą się dalej. Plan: <code>EXPLAIN PLAN FOR …;</code> + <code>SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY());</code>, czas: <code>SET TIMING ON</code>.</li>
 </ul>
 
-<!-- ================================================================ -->
-<h2 id="triki">7. Lista kontrolna + triki</h2>
-<h3>Przed oddaniem każdego zadania</h3>
+<h2 id="triki">Lista kontrolna i triki</h2>
+
+<h3 id="triki-przed-oddaniem-kazdego-zadania">Przed oddaniem każdego zadania</h3>
 <ul>
 <li><b>Puste tabele:</b> co zwróci zapytanie, gdy nie ma wierszy? (<code>MAX</code> z niczego = NULL, <code>COUNT</code> = 0).</li>
 <li><b>Zera:</b> czy elementy bez dopasowań mają się pojawić? „Dla każdego portu” → tak, LEFT JOIN. „Pomiń …” → nie.</li>
@@ -540,7 +541,7 @@ CONNECT BY NOCYCLE skad = PRIOR dokad AND poczatek &gt; PRIOR koniec;</pre>
 <li><b>Kolumny:</b> dokładnie te, o które proszą, w sensownej kolejności.</li>
 <li>Plik: nagłówek, <code>;</code> na końcu, brak pustych linii w środku, uruchomiony <code>@zadN</code> bez błędu.</li>
 </ul>
-<h3>Triki</h3>
+<h3 id="triki-triki">Triki</h3>
 <ul>
 <li><b>Buduj CTE po kawałku</b> i sprawdzaj każdy: <code>WITH a AS (…), b AS (…) SELECT * FROM a;</code> → potem <code>FROM b</code> itd.</li>
 <li><b>Alias z SELECT w WHERE</b> nie działa. Opakuj: <code>SELECT * FROM (SELECT …, x*2 y FROM t) q WHERE y &gt; 3</code>. W <code>ORDER BY</code> alias działa.</li>
@@ -560,8 +561,8 @@ CONNECT BY NOCYCLE skad = PRIOR dokad AND poczatek &gt; PRIOR koniec;</pre>
 <li><b>Przy rekurencji</b> przenoś w wierszu wszystko, czego potrzebuje następny krok, zamiast dołączać tabelę ponownie podzapytaniem (Oracle potrafi wtedy zgłosić fałszywy cykl, ORA-32044).</li>
 </ul>
 
-<!-- ================================================================ -->
-<h2 id="k2324">8. Klasówka 2023/24 (rejsy)</h2>
+<h2 id="k2324">Klasówka 2023/24 (rejsy)</h2>
+
 <p><code>port(nazwa)</code>, <code>statek(nazwa, ladownosc)</code>, <code>rejs(numer, skad, dokad, poczatek, koniec, statek)</code>, <code>manifest(rejs, towar, ilosc)</code>. Koniec rejsu jest ściśle późniejszy niż początek; rejsy statku nie zachodzą na siebie. Dane: <a href="dane/rejsy-oracle.sql">Oracle</a>, <a href="dane/rejsy-postgres.sql">Postgres</a>.</p>
 <ol>
 <li>Wypisz przypadki, w których rejs statku zaczyna się gdzie indziej, niż poprzedni się skończył (statek, miejsce i czas końca poprzedniego, miejsce i czas początku kolejnego).</li>
@@ -572,258 +573,357 @@ CONNECT BY NOCYCLE skad = PRIOR dokad AND poczatek &gt; PRIOR koniec;</pre>
 <li>(*) Epidemię wykryto w portach docelowych rejsów 222, 333, 444 (tam są kontrole; wcześniej nic nie wykryto). Które pojedyncze rejsy mogły być źródłem?</li>
 </ol>
 <details open><summary>Wzorcowe rozwiązania 1–3</summary>
-<pre>-- Wzorcowe rozwiązania zadań 1–3 (Oracle; działają też w Postgresie)
+<pre><code><span class="hc">-- Wzorcowe rozwiązania zadań 1–3 (Oracle; działają też w Postgresie)</span>
 
--- Zadanie 1
--- LAG daje poprzedni rejs tego samego statku (rejsy statku nie zachodzą na siebie,
--- więc kolejność wg początku = kolejność rejsów). Pierwszy rejs ma NULL i odpada w &lt;&gt;.
-SELECT statek, poprz_dokad, poprz_koniec, skad, poczatek
-FROM (SELECT statek, skad, poczatek,
-             LAG(dokad) OVER (PARTITION BY statek ORDER BY poczatek) poprz_dokad,
-             LAG(koniec) OVER (PARTITION BY statek ORDER BY poczatek) poprz_koniec
-      FROM rejs) x
-WHERE poprz_dokad &lt;&gt; skad;
+<span class="hc">-- Zadanie 1</span>
+<span class="hc">-- LAG daje poprzedni rejs tego samego statku (rejsy statku nie zachodzą na siebie,</span>
+<span class="hc">-- więc kolejność wg początku = kolejność rejsów). Pierwszy rejs ma NULL i odpada w &lt;&gt;.</span>
+<span class="hk">SELECT</span> statek, poprz_dokad, poprz_koniec, skad, poczatek
+<span class="hk">FROM</span> (<span class="hk">SELECT</span> statek, skad, poczatek,
+             <span class="hf">LAG</span>(dokad) <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> statek <span class="hk">ORDER</span> <span class="hk">BY</span> poczatek) poprz_dokad,
+             <span class="hf">LAG</span>(koniec) <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> statek <span class="hk">ORDER</span> <span class="hk">BY</span> poczatek) poprz_koniec
+      <span class="hk">FROM</span> rejs) x
+<span class="hk">WHERE</span> poprz_dokad &lt;&gt; skad;
 
--- Zadanie 2
--- Każdy rejs łączy się z portem dwa razy (jako skad i jako dokad); towar przywieziony
--- liczy się z plusem, wywieziony z minusem. LEFT JOIN + COALESCE: port bez rejsów ma 0.
-SELECT p.nazwa, COALESCE(SUM(CASE WHEN r.dokad = p.nazwa THEN m.ilosc ELSE -m.ilosc END), 0) bilans
-FROM port p
-LEFT JOIN rejs r ON p.nazwa IN (r.skad, r.dokad)
-LEFT JOIN manifest m ON m.rejs = r.numer
-GROUP BY p.nazwa
-ORDER BY bilans DESC;
+<span class="hc">-- Zadanie 2</span>
+<span class="hc">-- Każdy rejs łączy się z portem dwa razy (jako skad i jako dokad); towar przywieziony</span>
+<span class="hc">-- liczy się z plusem, wywieziony z minusem. LEFT JOIN + COALESCE: port bez rejsów ma 0.</span>
+<span class="hk">SELECT</span> p.nazwa, <span class="hf">COALESCE</span>(<span class="hf">SUM</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> r.dokad = p.nazwa <span class="hk">THEN</span> m.ilosc <span class="hk">ELSE</span> -m.ilosc <span class="hk">END</span>), <span class="hn">0</span>) bilans
+<span class="hk">FROM</span> port p
+<span class="hk">LEFT</span> <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> p.nazwa <span class="hk">IN</span> (r.skad, r.dokad)
+<span class="hk">LEFT</span> <span class="hk">JOIN</span> manifest m <span class="hk">ON</span> m.rejs = r.numer
+<span class="hk">GROUP</span> <span class="hk">BY</span> p.nazwa
+<span class="hk">ORDER</span> <span class="hk">BY</span> bilans <span class="hk">DESC</span>;
 
--- Zadanie 3
--- mr = masa towarów w każdym rejsie (rejs bez manifestu ma 0). Warunek „co najmniej połowa”
--- bez dzielenia: 2 * (liczba rejsów z masą &lt;= ładowność/2) &gt;= liczba rejsów.
--- JOIN (nie LEFT JOIN) pomija statki bez rejsów.
-WITH mr AS (
-  SELECT r.numer, r.statek, COALESCE(SUM(m.ilosc), 0) masa
-  FROM rejs r LEFT JOIN manifest m ON m.rejs = r.numer
-  GROUP BY r.numer, r.statek)
-SELECT s.nazwa
-FROM statek s JOIN mr ON mr.statek = s.nazwa
-GROUP BY s.nazwa, s.ladownosc
-HAVING 2 * SUM(CASE WHEN 2 * mr.masa &lt;= s.ladownosc THEN 1 ELSE 0 END) &gt;= COUNT(*)
-ORDER BY SUM(mr.masa) DESC;</pre>
+<span class="hc">-- Zadanie 3</span>
+<span class="hc">-- mr = masa towarów w każdym rejsie (rejs bez manifestu ma 0). Warunek „co najmniej połowa”</span>
+<span class="hc">-- bez dzielenia: 2 * (liczba rejsów z masą &lt;= ładowność/2) &gt;= liczba rejsów.</span>
+<span class="hc">-- JOIN (nie LEFT JOIN) pomija statki bez rejsów.</span>
+<span class="hk">WITH</span> mr <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> r.numer, r.statek, <span class="hf">COALESCE</span>(<span class="hf">SUM</span>(m.ilosc), <span class="hn">0</span>) masa
+  <span class="hk">FROM</span> rejs r <span class="hk">LEFT</span> <span class="hk">JOIN</span> manifest m <span class="hk">ON</span> m.rejs = r.numer
+  <span class="hk">GROUP</span> <span class="hk">BY</span> r.numer, r.statek)
+<span class="hk">SELECT</span> s.nazwa
+<span class="hk">FROM</span> statek s <span class="hk">JOIN</span> mr <span class="hk">ON</span> mr.statek = s.nazwa
+<span class="hk">GROUP</span> <span class="hk">BY</span> s.nazwa, s.ladownosc
+<span class="hk">HAVING</span> <span class="hn">2</span> * <span class="hf">SUM</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> <span class="hn">2</span> * mr.masa &lt;= s.ladownosc <span class="hk">THEN</span> <span class="hn">1</span> <span class="hk">ELSE</span> <span class="hn">0</span> <span class="hk">END</span>) &gt;= <span class="hf">COUNT</span>(*)
+<span class="hk">ORDER</span> <span class="hk">BY</span> <span class="hf">SUM</span>(mr.masa) <span class="hk">DESC</span>;</code></pre>
 </details>
-<details open><summary>Wzorcowe 4</summary><pre>-- Wzorcowe rozwiązanie zadania 4 (Oracle; działa też w Postgresie)
--- t: najpierw sumuję po towarze, na wypadek gdyby ten sam towar był w kilku wierszach
---    manifestu jednego rejsu (&quot;3 towary&quot;, a nie &quot;3 wiersze&quot;).
--- r: dla każdego towaru numer w rankingu rejsu (rn) i masa całego rejsu (total),
---    obie wartości liczone funkcją okna, więc manifest czytam tylko raz.
--- Rejs bez towarów nie jest liczony (nie ma go w manifest).
-WITH t AS (SELECT rejs, towar, SUM(ilosc) il FROM manifest GROUP BY rejs, towar),
-r AS (SELECT rejs, il,
-             ROW_NUMBER() OVER (PARTITION BY rejs ORDER BY il DESC) rn,
-             SUM(il) OVER (PARTITION BY rejs) total
-      FROM t)
-SELECT COUNT(*) FROM (
-  SELECT rejs FROM r GROUP BY rejs, total
-  HAVING 2 * SUM(CASE WHEN rn &lt;= 3 THEN il ELSE 0 END) &lt;= total) x;</pre></details>
-<details open><summary>Wzorcowe 5</summary><pre>-- Wzorcowe rozwiązanie zadania 5 (Oracle; w Postgresie dopisz RECURSIVE po WITH)
--- inf = zbiór zainfekowanych rejsów. Start: rejs 111. Krok: rejs r jest zainfekowany,
--- jeśli wyrusza z portu, do którego dopłynął zainfekowany rejs i, ściśle później
--- niż i dopłynął (wtedy port jest już zainfekowany).
--- Port zostaje zainfekowany, gdy dopłynie do niego pierwszy zainfekowany rejs → MIN(koniec).
--- Rekurencja się kończy, bo czas rośnie ściśle w każdym kroku (brak cykli).
-WITH inf (numer, dokad, koniec) AS (
-  SELECT numer, dokad, koniec FROM rejs WHERE numer = 111
-  UNION ALL
-  SELECT r.numer, r.dokad, r.koniec
-  FROM inf i JOIN rejs r ON r.skad = i.dokad AND r.poczatek &gt; i.koniec)
-SELECT dokad, MIN(koniec) kiedy
-FROM inf
-GROUP BY dokad;</pre></details>
-<details open><summary>Wzorcowe 6</summary><pre>-- Wzorcowe rozwiązanie zadania 6 (Oracle; w Postgresie dopisz RECURSIVE po WITH)
--- inf: rekurencja z zadania 5 uruchomiona naraz dla każdego rejsu jako źródła (src).
--- z:   te same wiersze bez powtórzeń (do rejsu można dojść kilkoma drogami).
--- t:   moment, w którym w porcie z kontrolą wykryto epidemię (przypłynął 222/333/444).
--- Rejs r może być źródłem, jeśli:
---   1) zaraża wszystkie trzy rejsy 222, 333, 444,
---   2) żaden zainfekowany rejs nie dopłynął do portu z kontrolą wcześniej niż t
---      (bo kontrola by go wykryła, a „wcześniej nie wykryto”).
-WITH inf (src, numer, dokad, koniec) AS (
-  SELECT numer, numer, dokad, koniec FROM rejs
-  UNION ALL
-  SELECT i.src, r.numer, r.dokad, r.koniec
-  FROM inf i JOIN rejs r ON r.skad = i.dokad AND r.poczatek &gt; i.koniec),
-z AS (SELECT DISTINCT src, numer, dokad, koniec FROM inf),
-t AS (SELECT dokad, MIN(koniec) t FROM rejs WHERE numer IN (222, 333, 444) GROUP BY dokad)
-SELECT r.numer
-FROM rejs r
-WHERE (SELECT COUNT(*) FROM z WHERE z.src = r.numer AND z.numer IN (222, 333, 444)) = 3
-  AND NOT EXISTS (SELECT 1 FROM z JOIN t ON z.dokad = t.dokad
-                  WHERE z.src = r.numer AND z.koniec &lt; t.t);</pre></details>
+<details open><summary>Wzorcowe 4</summary><pre><code><span class="hc">-- Wzorcowe rozwiązanie zadania 4 (Oracle; działa też w Postgresie)</span>
+<span class="hc">-- t: najpierw sumuję po towarze, na wypadek gdyby ten sam towar był w kilku wierszach</span>
+<span class="hc">--    manifestu jednego rejsu ("3 towary", a nie "3 wiersze").</span>
+<span class="hc">-- r: dla każdego towaru numer w rankingu rejsu (rn) i masa całego rejsu (total),</span>
+<span class="hc">--    obie wartości liczone funkcją okna, więc manifest czytam tylko raz.</span>
+<span class="hc">-- Rejs bez towarów nie jest liczony (nie ma go w manifest).</span>
+<span class="hk">WITH</span> t <span class="hk">AS</span> (<span class="hk">SELECT</span> rejs, towar, <span class="hf">SUM</span>(ilosc) il <span class="hk">FROM</span> manifest <span class="hk">GROUP</span> <span class="hk">BY</span> rejs, towar),
+r <span class="hk">AS</span> (<span class="hk">SELECT</span> rejs, il,
+             <span class="hf">ROW_NUMBER</span>() <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> rejs <span class="hk">ORDER</span> <span class="hk">BY</span> il <span class="hk">DESC</span>) rn,
+             <span class="hf">SUM</span>(il) <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> rejs) total
+      <span class="hk">FROM</span> t)
+<span class="hk">SELECT</span> <span class="hf">COUNT</span>(*) <span class="hk">FROM</span> (
+  <span class="hk">SELECT</span> rejs <span class="hk">FROM</span> r <span class="hk">GROUP</span> <span class="hk">BY</span> rejs, total
+  <span class="hk">HAVING</span> <span class="hn">2</span> * <span class="hf">SUM</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> rn &lt;= <span class="hn">3</span> <span class="hk">THEN</span> il <span class="hk">ELSE</span> <span class="hn">0</span> <span class="hk">END</span>) &lt;= total) x;</code></pre></details>
+<details open><summary>Wzorcowe 5</summary><pre><code><span class="hc">-- Wzorcowe rozwiązanie zadania 5 (Oracle; w Postgresie dopisz RECURSIVE po WITH)</span>
+<span class="hc">-- inf = zbiór zainfekowanych rejsów. Start: rejs 111. Krok: rejs r jest zainfekowany,</span>
+<span class="hc">-- jeśli wyrusza z portu, do którego dopłynął zainfekowany rejs i, ściśle później</span>
+<span class="hc">-- niż i dopłynął (wtedy port jest już zainfekowany).</span>
+<span class="hc">-- Port zostaje zainfekowany, gdy dopłynie do niego pierwszy zainfekowany rejs → MIN(koniec).</span>
+<span class="hc">-- Rekurencja się kończy, bo czas rośnie ściśle w każdym kroku (brak cykli).</span>
+<span class="hk">WITH</span> inf (numer, dokad, koniec) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> numer, dokad, koniec <span class="hk">FROM</span> rejs <span class="hk">WHERE</span> numer = <span class="hn">111</span>
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> r.numer, r.dokad, r.koniec
+  <span class="hk">FROM</span> inf i <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.skad = i.dokad <span class="hk">AND</span> r.poczatek &gt; i.koniec)
+<span class="hk">SELECT</span> dokad, <span class="hf">MIN</span>(koniec) kiedy
+<span class="hk">FROM</span> inf
+<span class="hk">GROUP</span> <span class="hk">BY</span> dokad;</code></pre></details>
+<details open><summary>Wzorcowe 6</summary><pre><code><span class="hc">-- Wzorcowe rozwiązanie zadania 6 (Oracle; w Postgresie dopisz RECURSIVE po WITH)</span>
+<span class="hc">-- inf: rekurencja z zadania 5 uruchomiona naraz dla każdego rejsu jako źródła (src).</span>
+<span class="hc">-- z:   te same wiersze bez powtórzeń (do rejsu można dojść kilkoma drogami).</span>
+<span class="hc">-- t:   moment, w którym w porcie z kontrolą wykryto epidemię (przypłynął 222/333/444).</span>
+<span class="hc">-- Rejs r może być źródłem, jeśli:</span>
+<span class="hc">--   1) zaraża wszystkie trzy rejsy 222, 333, 444,</span>
+<span class="hc">--   2) żaden zainfekowany rejs nie dopłynął do portu z kontrolą wcześniej niż t</span>
+<span class="hc">--      (bo kontrola by go wykryła, a „wcześniej nie wykryto”).</span>
+<span class="hk">WITH</span> inf (src, numer, dokad, koniec) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> numer, numer, dokad, koniec <span class="hk">FROM</span> rejs
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> i.src, r.numer, r.dokad, r.koniec
+  <span class="hk">FROM</span> inf i <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.skad = i.dokad <span class="hk">AND</span> r.poczatek &gt; i.koniec),
+z <span class="hk">AS</span> (<span class="hk">SELECT</span> <span class="hk">DISTINCT</span> src, numer, dokad, koniec <span class="hk">FROM</span> inf),
+t <span class="hk">AS</span> (<span class="hk">SELECT</span> dokad, <span class="hf">MIN</span>(koniec) t <span class="hk">FROM</span> rejs <span class="hk">WHERE</span> numer <span class="hk">IN</span> (<span class="hn">222</span>, <span class="hn">333</span>, <span class="hn">444</span>) <span class="hk">GROUP</span> <span class="hk">BY</span> dokad)
+<span class="hk">SELECT</span> r.numer
+<span class="hk">FROM</span> rejs r
+<span class="hk">WHERE</span> (<span class="hk">SELECT</span> <span class="hf">COUNT</span>(*) <span class="hk">FROM</span> z <span class="hk">WHERE</span> z.src = r.numer <span class="hk">AND</span> z.numer <span class="hk">IN</span> (<span class="hn">222</span>, <span class="hn">333</span>, <span class="hn">444</span>)) = <span class="hn">3</span>
+  <span class="hk">AND</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (<span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> z <span class="hk">JOIN</span> t <span class="hk">ON</span> z.dokad = t.dokad
+                  <span class="hk">WHERE</span> z.src = r.numer <span class="hk">AND</span> z.koniec &lt; t.t);</code></pre></details>
 <details class="noprint"><summary>Moje rozwiązania 1–6 (<b>NIE KOPIUJ 3 i 6: błędne</b>) <span class="tag">testy: 1 ✓ 17/17 · 2 ✓ 17/17 · 3 ✗ 2/17 · 4 ✓ 17/17 · 5 ✓ 17/17 · 6 ✗ 11/17</span></summary>
 <p class="mut">Zad. 3: JOIN z manifestem liczy wiersze manifestu, a nie rejsy (rejs z kilkoma towarami liczy się kilka razy, rejs bez towarów wcale). Zad. 6: nie sprawdza, że do portów z kontrolą nie dopłynął wcześniej inny zarażony rejs.</p>
-<b>1</b><pre>-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 1
--- Baza: Oracle
+<b>1</b><pre><code><span class="hc">-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 1</span>
+<span class="hc">-- Baza: Oracle</span>
 
-with kolenosc_rejsow as (
-    select rejs.*, ROW_NUMBER() over(
-        PARTITION BY rejs.statek order by poczatek asc
-    ) as ktory_rejs
-    from rejs
+<span class="hk">with</span> kolenosc_rejsow <span class="hk">as</span> (
+    <span class="hk">select</span> rejs.*, <span class="hf">ROW_NUMBER</span>() <span class="hk">over</span>(
+        <span class="hk">PARTITION</span> <span class="hk">BY</span> rejs.statek <span class="hk">order</span> <span class="hk">by</span> poczatek <span class="hk">asc</span>
+    ) <span class="hk">as</span> ktory_rejs
+    <span class="hk">from</span> rejs
 )
-select r1.statek, r1.dokad, r1.koniec, r2.skad, r2.poczatek 
-from kolenosc_rejsow r1 join
-kolenosc_rejsow r2 on r1.ktory_rejs + 1 = r2.ktory_rejs
-and r1.statek = r2.statek
-where r1.dokad &lt;&gt; r2.skad;</pre>
-<b>2</b><pre>-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 2
--- Baza: Oracle
+<span class="hk">select</span> r1.statek, r1.dokad, r1.koniec, r2.skad, r2.poczatek 
+<span class="hk">from</span> kolenosc_rejsow r1 <span class="hk">join</span>
+kolenosc_rejsow r2 <span class="hk">on</span> r1.ktory_rejs + <span class="hn">1</span> = r2.ktory_rejs
+<span class="hk">and</span> r1.statek = r2.statek
+<span class="hk">where</span> r1.dokad &lt;&gt; r2.skad;</code></pre>
+<b>2</b><pre><code><span class="hc">-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 2</span>
+<span class="hc">-- Baza: Oracle</span>
 
-with bilanse_rejsow as (
-    select skad, dokad, ilosc
-    from manifest
-    join rejs on
+<span class="hk">with</span> bilanse_rejsow <span class="hk">as</span> (
+    <span class="hk">select</span> skad, dokad, ilosc
+    <span class="hk">from</span> manifest
+    <span class="hk">join</span> rejs <span class="hk">on</span>
     rejs = numer
 ),
-bilans_wchodzacy as (
-    select sum(ilosc) ilosc, dokad from bilanse_rejsow
-    group by dokad
+bilans_wchodzacy <span class="hk">as</span> (
+    <span class="hk">select</span> <span class="hf">sum</span>(ilosc) ilosc, dokad <span class="hk">from</span> bilanse_rejsow
+    <span class="hk">group</span> <span class="hk">by</span> dokad
 ),
-bilans_wychodzacy as (
-    select sum(ilosc) ilosc, skad from bilanse_rejsow
-    group by skad 
+bilans_wychodzacy <span class="hk">as</span> (
+    <span class="hk">select</span> <span class="hf">sum</span>(ilosc) ilosc, skad <span class="hk">from</span> bilanse_rejsow
+    <span class="hk">group</span> <span class="hk">by</span> skad 
 )
-select nazwa, coalesce(wch.ilosc, 0) - coalesce(wych.ilosc, 0) bilans
-from port
-LEFT join 
+<span class="hk">select</span> nazwa, <span class="hf">coalesce</span>(wch.ilosc, <span class="hn">0</span>) - <span class="hf">coalesce</span>(wych.ilosc, <span class="hn">0</span>) bilans
+<span class="hk">from</span> port
+<span class="hk">LEFT</span> <span class="hk">join</span> 
 bilans_wchodzacy wch
-on nazwa = dokad
-left join bilans_wychodzacy wych
-on nazwa = skad
-order by bilans desc;</pre>
-<b>3</b><pre>-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 3
--- Baza: Oracle
+<span class="hk">on</span> nazwa = dokad
+<span class="hk">left</span> <span class="hk">join</span> bilans_wychodzacy wych
+<span class="hk">on</span> nazwa = skad
+<span class="hk">order</span> <span class="hk">by</span> bilans <span class="hk">desc</span>;</code></pre>
+<b>3</b><pre><code><span class="hc">-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 3</span>
+<span class="hc">-- Baza: Oracle</span>
 
-with przewieziony_towar as (
-    select statek.nazwa nazwa , statek.ladownosc ladownosc, manifest.ilosc ilosc
-    from rejs 
-    join statek on
+<span class="hk">with</span> przewieziony_towar <span class="hk">as</span> (
+    <span class="hk">select</span> statek.nazwa nazwa , statek.ladownosc ladownosc, manifest.ilosc ilosc
+    <span class="hk">from</span> rejs 
+    <span class="hk">join</span> statek <span class="hk">on</span>
     rejs.statek = statek.nazwa
-    join manifest on
+    <span class="hk">join</span> manifest <span class="hk">on</span>
     rejs.numer = manifest.rejs
 ),
-sumaryczna_masa as (
-    select sum(ilosc) suma, nazwa
-    from przewieziony_towar
-    group by nazwa
+sumaryczna_masa <span class="hk">as</span> (
+    <span class="hk">select</span> <span class="hf">sum</span>(ilosc) suma, nazwa
+    <span class="hk">from</span> przewieziony_towar
+    <span class="hk">group</span> <span class="hk">by</span> nazwa
 ),
-ile_lekkich_rejsow as (
-    select nazwa, count(*) ile
-    from przewieziony_towar
-    where ilosc * 2 &lt;= ladownosc
-    group by nazwa
+ile_lekkich_rejsow <span class="hk">as</span> (
+    <span class="hk">select</span> nazwa, <span class="hf">count</span>(*) ile
+    <span class="hk">from</span> przewieziony_towar
+    <span class="hk">where</span> ilosc * <span class="hn">2</span> &lt;= ladownosc
+    <span class="hk">group</span> <span class="hk">by</span> nazwa
 ),
-ile_rejsow as (
-    select nazwa, count(*) ile
-    from przewieziony_towar
-    group by nazwa
+ile_rejsow <span class="hk">as</span> (
+    <span class="hk">select</span> nazwa, <span class="hf">count</span>(*) ile
+    <span class="hk">from</span> przewieziony_towar
+    <span class="hk">group</span> <span class="hk">by</span> nazwa
 ),
-ktore_statki as (
-    select ile_rejsow.nazwa nazwa
-    from ile_rejsow join
-    ile_lekkich_rejsow on 
+ktore_statki <span class="hk">as</span> (
+    <span class="hk">select</span> ile_rejsow.nazwa nazwa
+    <span class="hk">from</span> ile_rejsow <span class="hk">join</span>
+    ile_lekkich_rejsow <span class="hk">on</span> 
     ile_rejsow.nazwa = ile_lekkich_rejsow.nazwa
-    where ile_lekkich_rejsow.ile * 2&gt;= ile_rejsow.ile 
+    <span class="hk">where</span> ile_lekkich_rejsow.ile * <span class="hn">2</span>&gt;= ile_rejsow.ile 
 )
-select ktore_statki.nazwa
-from ktore_statki join
-sumaryczna_masa on 
+<span class="hk">select</span> ktore_statki.nazwa
+<span class="hk">from</span> ktore_statki <span class="hk">join</span>
+sumaryczna_masa <span class="hk">on</span> 
 sumaryczna_masa.nazwa = ktore_statki.nazwa
-order by suma desc;</pre>
-<b>4</b><pre>-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 4
--- Baza: Oracle
+<span class="hk">order</span> <span class="hk">by</span> suma <span class="hk">desc</span>;</code></pre>
+<b>4</b><pre><code><span class="hc">-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 4</span>
+<span class="hc">-- Baza: Oracle</span>
 
-with suma_towarow as (
-    select rejs, sum(ilosc) as suma from manifest
-    group by rejs
+<span class="hk">with</span> suma_towarow <span class="hk">as</span> (
+    <span class="hk">select</span> rejs, <span class="hf">sum</span>(ilosc) <span class="hk">as</span> suma <span class="hk">from</span> manifest
+    <span class="hk">group</span> <span class="hk">by</span> rejs
 ),
-suma_najciezszych as (
-    select rejs, sum(ilosc) as najciezsze
-    from (
-        select rejs, ilosc, 
-            ROW_NUMBER() over (
-                PARTITION by rejs order by ilosc desc
-            ) as rn
-        from manifest
+suma_najciezszych <span class="hk">as</span> (
+    <span class="hk">select</span> rejs, <span class="hf">sum</span>(ilosc) <span class="hk">as</span> najciezsze
+    <span class="hk">from</span> (
+        <span class="hk">select</span> rejs, ilosc, 
+            <span class="hf">ROW_NUMBER</span>() <span class="hk">over</span> (
+                <span class="hk">PARTITION</span> <span class="hk">by</span> rejs <span class="hk">order</span> <span class="hk">by</span> ilosc <span class="hk">desc</span>
+            ) <span class="hk">as</span> rn
+        <span class="hk">from</span> manifest
     )
-    where rn &lt;= 3
-    group by rejs
+    <span class="hk">where</span> rn &lt;= <span class="hn">3</span>
+    <span class="hk">group</span> <span class="hk">by</span> rejs
 )
-select count(case when 2 *najciezsze &lt;= suma then 1 end ) from 
-suma_towarow st  join suma_najciezszych sn on 
-st.rejs = sn.rejs;</pre>
-<b>5</b><pre>-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 5
--- Baza: Oracle
+<span class="hk">select</span> <span class="hf">count</span>(<span class="hk">case</span> <span class="hk">when</span> <span class="hn">2</span> *najciezsze &lt;= suma <span class="hk">then</span> <span class="hn">1</span> <span class="hk">end</span> ) <span class="hk">from</span> 
+suma_towarow st  <span class="hk">join</span> suma_najciezszych sn <span class="hk">on</span> 
+st.rejs = sn.rejs;</code></pre>
+<b>5</b><pre><code><span class="hc">-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 5</span>
+<span class="hc">-- Baza: Oracle</span>
 
-with kogo_zainfekuje as (
-    select r1.numer od, r2.numer do
-    from rejs r1 join rejs r2 on
-    r1.dokad = r2.skad and
+<span class="hk">with</span> kogo_zainfekuje <span class="hk">as</span> (
+    <span class="hk">select</span> r1.numer od, r2.numer do
+    <span class="hk">from</span> rejs r1 <span class="hk">join</span> rejs r2 <span class="hk">on</span>
+    r1.dokad = r2.skad <span class="hk">and</span>
     r1.koniec &lt; r2.poczatek
 ),
-infekujace_rejsy (infekujacy) as (
-    select 111 from dual
-    union All
-    select k.do
-    from infekujace_rejsy r join kogo_zainfekuje k on
+infekujace_rejsy (infekujacy) <span class="hk">as</span> (
+    <span class="hk">select</span> <span class="hn">111</span> <span class="hk">from</span> <span class="hk">dual</span>
+    <span class="hk">union</span> <span class="hk">All</span>
+    <span class="hk">select</span> k.do
+    <span class="hk">from</span> infekujace_rejsy r <span class="hk">join</span> kogo_zainfekuje k <span class="hk">on</span>
     k.od = r.infekujacy
 ),
-unikalne_infekujace  as (
-    select DISTINCT infekujacy from infekujace_rejsy
+unikalne_infekujace  <span class="hk">as</span> (
+    <span class="hk">select</span> <span class="hk">DISTINCT</span> infekujacy <span class="hk">from</span> infekujace_rejsy
 )
-select dokad, min(koniec) from
+<span class="hk">select</span> dokad, <span class="hf">min</span>(koniec) <span class="hk">from</span>
 rejs
-where numer in (select infekujacy from unikalne_infekujace)
-group by dokad;</pre>
-<b>6</b><pre>-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 6
--- Baza: Oracle
+<span class="hk">where</span> numer <span class="hk">in</span> (<span class="hk">select</span> infekujacy <span class="hk">from</span> unikalne_infekujace)
+<span class="hk">group</span> <span class="hk">by</span> dokad;</code></pre>
+<b>6</b><pre><code><span class="hc">-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 6</span>
+<span class="hc">-- Baza: Oracle</span>
 
--- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 5
--- Baza: Oracle
+<span class="hc">-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 5</span>
+<span class="hc">-- Baza: Oracle</span>
 
-with kogo_zainfekuje as (
-    select r1.numer od, r2.numer do
-    from rejs r1 join rejs r2 on
-    r1.dokad = r2.skad and
+<span class="hk">with</span> kogo_zainfekuje <span class="hk">as</span> (
+    <span class="hk">select</span> r1.numer od, r2.numer do
+    <span class="hk">from</span> rejs r1 <span class="hk">join</span> rejs r2 <span class="hk">on</span>
+    r1.dokad = r2.skad <span class="hk">and</span>
     r1.koniec &lt; r2.poczatek
 ),
-infekujace_rejsy (infekujacy, kto_zaczal) as (
-    select numer, numer from rejs
-    union All
-    select k.do, kto_zaczal
-    from infekujace_rejsy r join kogo_zainfekuje k on
+infekujace_rejsy (infekujacy, kto_zaczal) <span class="hk">as</span> (
+    <span class="hk">select</span> numer, numer <span class="hk">from</span> rejs
+    <span class="hk">union</span> <span class="hk">All</span>
+    <span class="hk">select</span> k.do, kto_zaczal
+    <span class="hk">from</span> infekujace_rejsy r <span class="hk">join</span> kogo_zainfekuje k <span class="hk">on</span>
     k.od = r.infekujacy
 ),
-unikalne_infekujace as (
-    select distinct i.* from infekujace_rejsy i
+unikalne_infekujace <span class="hk">as</span> (
+    <span class="hk">select</span> <span class="hk">distinct</span> i.* <span class="hk">from</span> infekujace_rejsy i
 ),
-kiedy_zarejestrowano as (
-    select dokad, koniec
-    from rejs
-    where numer in (222,333,444)
+kiedy_zarejestrowano <span class="hk">as</span> (
+    <span class="hk">select</span> dokad, koniec
+    <span class="hk">from</span> rejs
+    <span class="hk">where</span> numer <span class="hk">in</span> (<span class="hn">222</span>,<span class="hn">333</span>,<span class="hn">444</span>)
 ),
-kto_zainfekowal as (
-    select dokad, min(koniec) pierwsza_infekcja, kto_zaczal
-    from unikalne_infekujace ui join rejs r on
+kto_zainfekowal <span class="hk">as</span> (
+    <span class="hk">select</span> dokad, <span class="hf">min</span>(koniec) pierwsza_infekcja, kto_zaczal
+    <span class="hk">from</span> unikalne_infekujace ui <span class="hk">join</span> rejs r <span class="hk">on</span>
     ui.infekujacy = r.numer
-    group by dokad, kto_zaczal
+    <span class="hk">group</span> <span class="hk">by</span> dokad, kto_zaczal
 )
-select kto.kto_zaczal
-from kto_zainfekowal kto join kiedy_zarejestrowano kiedy on 
+<span class="hk">select</span> kto.kto_zaczal
+<span class="hk">from</span> kto_zainfekowal kto <span class="hk">join</span> kiedy_zarejestrowano kiedy <span class="hk">on</span> 
 kto.dokad = kiedy.dokad
-and kto.pierwsza_infekcja = kiedy.koniec
-group by kto_zaczal
-having count(*) = 3;</pre>
+<span class="hk">and</span> kto.pierwsza_infekcja = kiedy.koniec
+<span class="hk">group</span> <span class="hk">by</span> kto_zaczal
+<span class="hk">having</span> <span class="hf">count</span>(*) = <span class="hn">3</span>;</code></pre>
 </details>
 
-<!-- ================================================================ -->
-<h2 id="k2526">9. Klasówka 2025/26 (gry i zagadki)</h2>
+
+<h2 id="k2425">Klasówka 2024/25 (firmy)</h2>
+
+<p><code>Company(name)</code>, <code>Sales(id, seller, buyer, price)</code>, <code>Ownership(company, shareholder, fraction)</code>. W udziałach nie ma cykli, udziały są z przedziału (0, 1], a udziały w jednej firmie sumują się do co najwyżej 1. <span class="mut">Schemat i dane odtworzone ze zrzutu treści: <a href="dane/firmy-oracle.sql">Oracle</a>, <a href="dane/firmy-postgres.sql">Postgres</a>.</span></p>
+<ol>
+<li>Bilans firmy (suma sprzedaży − suma zakupów) dla każdej firmy, malejąco.</li>
+<li>Alfabetycznie: firmy, które sprzedały coś każdemu swojemu udziałowcowi (bez udziałowców → spełnia).</li>
+<li>Alfabetycznie: firmy, których ≤ 3 transakcje kupna stanowią ≥ 90% łącznych wydatków (≤ 3 zakupy → spełnia).</li>
+<li>Dla każdej firmy liczba zakupów co najmniej 2× droższych niż kolejny względem ceny zakup tej firmy (kolejny musi istnieć), malejąco.</li>
+<li>X zależy od Y, jeśli Y ma udziały w X albo w firmie mającej udziały w X itd.; każda zależy od siebie. Transakcja wewnętrzna: sprzedający i kupujący zależą od tej samej firmy. Jaki procent sumy cen wszystkich transakcji stanowią wewnętrzne?</li>
+<li>(*) Zysk: firma zaczyna od bilansu i przekazuje udziałowcom ułamki zgodne z udziałami, oni przekazują dalej itd. Zysk każdej firmy, malejąco.</li>
+</ol>
+<details open><summary>Wzorcowe 1</summary><pre><code><span class="hc">-- 2024/25 zad. 1 (Oracle i Postgres bez zmian)</span>
+<span class="hc">-- Każda transakcja daje +price sprzedającemu i -price kupującemu (UNION ALL dwóch kierunków).</span>
+<span class="hc">-- LEFT JOIN + COALESCE: firma bez transakcji ma bilans 0.</span>
+<span class="hk">SELECT</span> c.name, <span class="hf">COALESCE</span>(<span class="hf">SUM</span>(x.kwota), <span class="hn">0</span>) bilans
+<span class="hk">FROM</span> Company c <span class="hk">LEFT</span> <span class="hk">JOIN</span> (
+  <span class="hk">SELECT</span> seller firma, price kwota <span class="hk">FROM</span> Sales
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> buyer, -price <span class="hk">FROM</span> Sales) x <span class="hk">ON</span> x.firma = c.name
+<span class="hk">GROUP</span> <span class="hk">BY</span> c.name
+<span class="hk">ORDER</span> <span class="hk">BY</span> bilans <span class="hk">DESC</span>;</code></pre></details>
+<details open><summary>Wzorcowe 2</summary><pre><code><span class="hc">-- 2024/25 zad. 2 (Oracle i Postgres bez zmian)</span>
+<span class="hc">-- „Sprzedała każdemu udziałowcowi” = nie istnieje udziałowiec, któremu nic nie sprzedała</span>
+<span class="hc">-- (podwójne NOT EXISTS). Firma bez udziałowców przechodzi sama.</span>
+<span class="hk">SELECT</span> c.name
+<span class="hk">FROM</span> Company c
+<span class="hk">WHERE</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (
+  <span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> Ownership o
+  <span class="hk">WHERE</span> o.company = c.name <span class="hk">AND</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (
+    <span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> Sales s <span class="hk">WHERE</span> s.seller = c.name <span class="hk">AND</span> s.buyer = o.shareholder))
+<span class="hk">ORDER</span> <span class="hk">BY</span> c.name;</code></pre></details>
+<details open><summary>Wzorcowe 3</summary><pre><code><span class="hc">-- 2024/25 zad. 3 (Oracle i Postgres bez zmian)</span>
+<span class="hc">-- k: zakupy każdej firmy z numerem w rankingu cen (rn) i sumą wszystkich wydatków (total).</span>
+<span class="hc">-- Warunek: 3 najdroższe zakupy &gt;= 90% wydatków. Przy remisach cen ROW_NUMBER wybiera</span>
+<span class="hc">-- dowolne z równych, ale suma jest ta sama. Firma bez zakupów: 0 &gt;= 0, więc przechodzi.</span>
+<span class="hk">WITH</span> k <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> buyer, price,
+         <span class="hf">ROW_NUMBER</span>() <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> buyer <span class="hk">ORDER</span> <span class="hk">BY</span> price <span class="hk">DESC</span>) rn,
+         <span class="hf">SUM</span>(price) <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> buyer) total
+  <span class="hk">FROM</span> Sales)
+<span class="hk">SELECT</span> c.name
+<span class="hk">FROM</span> Company c <span class="hk">LEFT</span> <span class="hk">JOIN</span> k <span class="hk">ON</span> k.buyer = c.name
+<span class="hk">GROUP</span> <span class="hk">BY</span> c.name
+<span class="hk">HAVING</span> <span class="hf">COALESCE</span>(<span class="hf">SUM</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> k.rn &lt;= <span class="hn">3</span> <span class="hk">THEN</span> k.price <span class="hk">END</span>), <span class="hn">0</span>) &gt;= <span class="hn">0.9</span> * <span class="hf">COALESCE</span>(<span class="hf">MAX</span>(k.total), <span class="hn">0</span>)
+<span class="hk">ORDER</span> <span class="hk">BY</span> c.name;</code></pre></details>
+<details open><summary>Wzorcowe 4</summary><pre><code><span class="hc">-- 2024/25 zad. 4 (Oracle i Postgres bez zmian)</span>
+<span class="hc">-- „Kolejny względem ceny” = następny na liście zakupów posortowanej malejąco po cenie (LEAD).</span>
+<span class="hc">-- Ostatni zakup ma nast = NULL, więc warunek jest fałszywy (kolejny musi istnieć).</span>
+<span class="hc">-- COUNT(CASE …) + LEFT JOIN: firma bez takich zakupów ma 0.</span>
+<span class="hk">WITH</span> k <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> buyer, price,
+         <span class="hf">LEAD</span>(price) <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> buyer <span class="hk">ORDER</span> <span class="hk">BY</span> price <span class="hk">DESC</span>) nast
+  <span class="hk">FROM</span> Sales)
+<span class="hk">SELECT</span> c.name, <span class="hf">COUNT</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> k.price &gt;= <span class="hn">2</span> * k.nast <span class="hk">THEN</span> <span class="hn">1</span> <span class="hk">END</span>) ile
+<span class="hk">FROM</span> Company c <span class="hk">LEFT</span> <span class="hk">JOIN</span> k <span class="hk">ON</span> k.buyer = c.name
+<span class="hk">GROUP</span> <span class="hk">BY</span> c.name
+<span class="hk">ORDER</span> <span class="hk">BY</span> ile <span class="hk">DESC</span>;</code></pre></details>
+<details open><summary>Wzorcowe 5</summary><pre><code><span class="hc">-- 2024/25 zad. 5 (Oracle; w Postgresie: WITH RECURSIVE zal ...)</span>
+<span class="hc">-- zal(firma, od): firma jest zależna od „od”. Start: każda od siebie. Krok: jeśli firma</span>
+<span class="hc">-- zależy od „od” i jest udziałowcem o.company, to o.company też zależy od „od”.</span>
+<span class="hc">-- Kończy się, bo udziały nie mają cykli.</span>
+<span class="hc">-- w: transakcje, których obie strony zależą od wspólnej firmy (DISTINCT, bo wspólnych</span>
+<span class="hc">-- firm może być kilka). Brak transakcji: SUM(price) = NULL, wynik NULL (bez dzielenia przez 0).</span>
+<span class="hk">WITH</span> zal (firma, od) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> name, name <span class="hk">FROM</span> Company
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> o.company, z.od
+  <span class="hk">FROM</span> zal z <span class="hk">JOIN</span> Ownership o <span class="hk">ON</span> o.shareholder = z.firma),
+w <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> <span class="hk">DISTINCT</span> s.id
+  <span class="hk">FROM</span> Sales s
+  <span class="hk">JOIN</span> zal a <span class="hk">ON</span> a.firma = s.seller
+  <span class="hk">JOIN</span> zal b <span class="hk">ON</span> b.firma = s.buyer <span class="hk">AND</span> b.od = a.od)
+<span class="hk">SELECT</span> <span class="hn">100</span> * <span class="hf">SUM</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> w.id <span class="hk">IS</span> <span class="hk">NOT</span> <span class="hk">NULL</span> <span class="hk">THEN</span> s.price <span class="hk">ELSE</span> <span class="hn">0</span> <span class="hk">END</span>) / <span class="hf">SUM</span>(s.price) procent
+<span class="hk">FROM</span> Sales s <span class="hk">LEFT</span> <span class="hk">JOIN</span> w <span class="hk">ON</span> w.id = s.id;</code></pre></details>
+<details open><summary>Wzorcowe 6</summary><pre><code><span class="hc">-- 2024/25 zad. 6 (Oracle; w Postgresie: WITH RECURSIVE bil AS ...)</span>
+<span class="hc">-- prze(firma, kwota): kwoty, które trafiają do firmy. Start: własny bilans.</span>
+<span class="hc">-- Krok: kwota trafiająca do o.company przechodzi dalej do jej udziałowca w proporcji fraction.</span>
+<span class="hc">-- Suma kwot = wszystko, co firma dostała (z bilansem). Zysk = to, co jej zostaje po</span>
+<span class="hc">-- przekazaniu udziałowcom: suma * (1 - suma udziałów w tej firmie).</span>
+<span class="hk">WITH</span> bil <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> c.name, <span class="hf">COALESCE</span>(<span class="hf">SUM</span>(x.kwota), <span class="hn">0</span>) bilans
+  <span class="hk">FROM</span> Company c <span class="hk">LEFT</span> <span class="hk">JOIN</span> (
+    <span class="hk">SELECT</span> seller firma, price kwota <span class="hk">FROM</span> Sales
+    <span class="hk">UNION</span> <span class="hk">ALL</span>
+    <span class="hk">SELECT</span> buyer, -price <span class="hk">FROM</span> Sales) x <span class="hk">ON</span> x.firma = c.name
+  <span class="hk">GROUP</span> <span class="hk">BY</span> c.name),
+prze (firma, kwota) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> name, bilans <span class="hk">FROM</span> bil
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> o.shareholder, p.kwota * o.fraction
+  <span class="hk">FROM</span> prze p <span class="hk">JOIN</span> Ownership o <span class="hk">ON</span> o.company = p.firma),
+rozdane <span class="hk">AS</span> (<span class="hk">SELECT</span> company, <span class="hf">SUM</span>(fraction) f <span class="hk">FROM</span> Ownership <span class="hk">GROUP</span> <span class="hk">BY</span> company)
+<span class="hk">SELECT</span> p.firma, <span class="hf">SUM</span>(p.kwota) * (<span class="hn">1</span> - <span class="hf">COALESCE</span>(<span class="hf">MAX</span>(r.f), <span class="hn">0</span>)) zysk
+<span class="hk">FROM</span> prze p <span class="hk">LEFT</span> <span class="hk">JOIN</span> rozdane r <span class="hk">ON</span> r.company = p.firma
+<span class="hk">GROUP</span> <span class="hk">BY</span> p.firma
+<span class="hk">ORDER</span> <span class="hk">BY</span> zysk <span class="hk">DESC</span>;</code></pre></details>
+
+<h2 id="k2526">Klasówka 2025/26 (gry i zagadki)</h2>
+
 <p><code>Player(name)</code>, <code>Puzzle(id, content, author)</code>, <code>Challenge(sender, receiver, puzzle, received, solved)</code>. Wysłać można zagadkę własną albo wcześniej rozwiązaną (wyzwanie od kogoś innego). Wyzwanie do autora albo do kogoś, kto już rozwiązał, jest anulowane (nie ma go w bazie). Można dostać tę samą nierozwiązaną zagadkę od kilku osób. Po rozwiązaniu ta sama data <code>solved</code> trafia do wszystkich otrzymanych wyzwań z tą zagadką. <span class="mut">Schemat i dane odtworzone ze zdjęcia treści: <a href="dane/gry-oracle.sql">Oracle</a>, <a href="dane/gry-postgres.sql">Postgres</a>.</span></p>
 <ol>
 <li>Dla każdego gracza średni czas rozwiązywania rozwiązanych wyzwań (NULL, jeśli brak); czas = solved − received + 1.</li>
@@ -832,78 +932,67 @@ having count(*) = 3;</pre>
 <li>Długość najdłuższego ciągu kolejnych wyzwań z tą samą zagadką, w którym adresat każdego jest nadawcą kolejnego.</li>
 <li>Dla każdego gracza najdłuższy ciąg kolejnych dni, w których rozwiązał tego samego dnia wszystkie otrzymane wyzwania.</li>
 </ol>
-<details open><summary>Wzorcowe 1</summary><pre>-- 2025/26 zad. 1 (Oracle i Postgres bez zmian)
--- LEFT JOIN z warunkiem solved IS NOT NULL w ON (nie w WHERE!), żeby gracz bez
--- rozwiązanych wyzwań został i dostał AVG(NULL) = NULL.
--- DATE - DATE: w Oracle liczba dni (NUMBER), w Postgresie integer.
-SELECT p.name, AVG(c.solved - c.received + 1) sredni_czas
-FROM Player p LEFT JOIN Challenge c ON c.receiver = p.name AND c.solved IS NOT NULL
-GROUP BY p.name;</pre></details>
-<details open><summary>Wzorcowe 2</summary><pre>-- 2025/26 zad. 2 (Oracle i Postgres bez zmian)
--- m = minimalny czas rozwiązania każdej zagadki; potem wszystkie z maksymalnym
--- (porównanie z MAX daje remisy, FETCH FIRST 1 ROW by je zgubił).
-WITH m AS (SELECT puzzle, MIN(solved - received + 1) t
-           FROM Challenge WHERE solved IS NOT NULL GROUP BY puzzle)
-SELECT puzzle FROM m WHERE t = (SELECT MAX(t) FROM m);</pre></details>
-<details open><summary>Wzorcowe 3</summary><pre>-- 2025/26 zad. 3 (Oracle i Postgres bez zmian)
--- „Rozwiązana przez każdego gracza poza autorem” = nie istnieje gracz (≠ autor),
--- który jej nie rozwiązał. Podwójne NOT EXISTS (dzielenie relacji).
--- Zagadka, której autor jest jedynym graczem, przechodzi (warunek pusto spełniony).
-SELECT z.id FROM Puzzle z
-WHERE NOT EXISTS (
-  SELECT 1 FROM Player p WHERE p.name &lt;&gt; z.author AND NOT EXISTS (
-    SELECT 1 FROM Challenge c
-    WHERE c.puzzle = z.id AND c.receiver = p.name AND c.solved IS NOT NULL));</pre></details>
-<details open><summary>Wzorcowe 4</summary><pre>-- 2025/26 zad. 4 (Oracle; w Postgresie: WITH RECURSIVE ch ...)
--- ch = ciągi wyzwań: start z każdego wyzwania (len 1), krok: wyzwanie z tą samą
--- zagadką, którego nadawcą jest ostatni adresat. Kończy się, bo po rozwiązaniu nie
--- można dostać tej samej zagadki ponownie (brak cykli).
--- COALESCE: pusta tabela Challenge → 0 (NULL też byłby do obrony).
-WITH ch (puzzle, receiver, len) AS (
-  SELECT puzzle, receiver, 1 FROM Challenge
-  UNION ALL
-  SELECT c.puzzle, c.receiver, ch.len + 1
-  FROM ch JOIN Challenge c ON c.puzzle = ch.puzzle AND c.sender = ch.receiver)
-SELECT COALESCE(MAX(len), 0) najdluzszy FROM ch;</pre></details>
-<details open><summary>Wzorcowe 5</summary><pre>-- 2025/26 zad. 5 (Oracle; w Postgresie: ... - (ROW_NUMBER() OVER (...))::int grp)
--- d = (gracz, dzień), w którym wszystkie otrzymane tego dnia wyzwania rozwiązał tego
---     samego dnia (COUNT(*) = liczba takich, że solved = received; NULL nie liczy się).
--- g = „wyspy”: dla kolejnych dni dzien - numer_kolejny jest stałe.
--- r = długość każdej wyspy; na końcu max dla gracza, 0 gdy brak.
-WITH d AS (SELECT receiver, received dzien FROM Challenge
-           GROUP BY receiver, received
-           HAVING COUNT(*) = COUNT(CASE WHEN solved = received THEN 1 END)),
-g AS (SELECT receiver,
-             dzien - ROW_NUMBER() OVER (PARTITION BY receiver ORDER BY dzien) grp
-      FROM d),
-r AS (SELECT receiver, COUNT(*) len FROM g GROUP BY receiver, grp)
-SELECT p.name, COALESCE(MAX(r.len), 0) najdluzszy
-FROM Player p LEFT JOIN r ON r.receiver = p.name
-GROUP BY p.name;</pre></details>
+<details open><summary>Wzorcowe 1</summary><pre><code><span class="hc">-- 2025/26 zad. 1 (Oracle i Postgres bez zmian)</span>
+<span class="hc">-- LEFT JOIN z warunkiem solved IS NOT NULL w ON (nie w WHERE!), żeby gracz bez</span>
+<span class="hc">-- rozwiązanych wyzwań został i dostał AVG(NULL) = NULL.</span>
+<span class="hc">-- DATE - DATE: w Oracle liczba dni (NUMBER), w Postgresie integer.</span>
+<span class="hk">SELECT</span> p.name, <span class="hf">AVG</span>(c.solved - c.received + <span class="hn">1</span>) sredni_czas
+<span class="hk">FROM</span> Player p <span class="hk">LEFT</span> <span class="hk">JOIN</span> Challenge c <span class="hk">ON</span> c.receiver = p.name <span class="hk">AND</span> c.solved <span class="hk">IS</span> <span class="hk">NOT</span> <span class="hk">NULL</span>
+<span class="hk">GROUP</span> <span class="hk">BY</span> p.name;</code></pre></details>
+<details open><summary>Wzorcowe 2</summary><pre><code><span class="hc">-- 2025/26 zad. 2 (Oracle i Postgres bez zmian)</span>
+<span class="hc">-- m = minimalny czas rozwiązania każdej zagadki; potem wszystkie z maksymalnym</span>
+<span class="hc">-- (porównanie z MAX daje remisy, FETCH FIRST 1 ROW by je zgubił).</span>
+<span class="hk">WITH</span> m <span class="hk">AS</span> (<span class="hk">SELECT</span> puzzle, <span class="hf">MIN</span>(solved - received + <span class="hn">1</span>) t
+           <span class="hk">FROM</span> Challenge <span class="hk">WHERE</span> solved <span class="hk">IS</span> <span class="hk">NOT</span> <span class="hk">NULL</span> <span class="hk">GROUP</span> <span class="hk">BY</span> puzzle)
+<span class="hk">SELECT</span> puzzle <span class="hk">FROM</span> m <span class="hk">WHERE</span> t = (<span class="hk">SELECT</span> <span class="hf">MAX</span>(t) <span class="hk">FROM</span> m);</code></pre></details>
+<details open><summary>Wzorcowe 3</summary><pre><code><span class="hc">-- 2025/26 zad. 3 (Oracle i Postgres bez zmian)</span>
+<span class="hc">-- „Rozwiązana przez każdego gracza poza autorem” = nie istnieje gracz (≠ autor),</span>
+<span class="hc">-- który jej nie rozwiązał. Podwójne NOT EXISTS (dzielenie relacji).</span>
+<span class="hc">-- Zagadka, której autor jest jedynym graczem, przechodzi (warunek pusto spełniony).</span>
+<span class="hk">SELECT</span> z.id <span class="hk">FROM</span> Puzzle z
+<span class="hk">WHERE</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (
+  <span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> Player p <span class="hk">WHERE</span> p.name &lt;&gt; z.author <span class="hk">AND</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (
+    <span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> Challenge c
+    <span class="hk">WHERE</span> c.puzzle = z.id <span class="hk">AND</span> c.receiver = p.name <span class="hk">AND</span> c.solved <span class="hk">IS</span> <span class="hk">NOT</span> <span class="hk">NULL</span>));</code></pre></details>
+<details open><summary>Wzorcowe 4</summary><pre><code><span class="hc">-- 2025/26 zad. 4 (Oracle; w Postgresie: WITH RECURSIVE ch ...)</span>
+<span class="hc">-- ch = ciągi wyzwań: start z każdego wyzwania (len 1), krok: wyzwanie z tą samą</span>
+<span class="hc">-- zagadką, którego nadawcą jest ostatni adresat. Kończy się, bo po rozwiązaniu nie</span>
+<span class="hc">-- można dostać tej samej zagadki ponownie (brak cykli).</span>
+<span class="hc">-- COALESCE: pusta tabela Challenge → 0 (NULL też byłby do obrony).</span>
+<span class="hk">WITH</span> ch (puzzle, receiver, len) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> puzzle, receiver, <span class="hn">1</span> <span class="hk">FROM</span> Challenge
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> c.puzzle, c.receiver, ch.len + <span class="hn">1</span>
+  <span class="hk">FROM</span> ch <span class="hk">JOIN</span> Challenge c <span class="hk">ON</span> c.puzzle = ch.puzzle <span class="hk">AND</span> c.sender = ch.receiver)
+<span class="hk">SELECT</span> <span class="hf">COALESCE</span>(<span class="hf">MAX</span>(len), <span class="hn">0</span>) najdluzszy <span class="hk">FROM</span> ch;</code></pre></details>
+<details open><summary>Wzorcowe 5</summary><pre><code><span class="hc">-- 2025/26 zad. 5 (Oracle; w Postgresie: ... - (ROW_NUMBER() OVER (...))::int grp)</span>
+<span class="hc">-- d = (gracz, dzień), w którym wszystkie otrzymane tego dnia wyzwania rozwiązał tego</span>
+<span class="hc">--     samego dnia (COUNT(*) = liczba takich, że solved = received; NULL nie liczy się).</span>
+<span class="hc">-- g = „wyspy”: dla kolejnych dni dzien - numer_kolejny jest stałe.</span>
+<span class="hc">-- r = długość każdej wyspy; na końcu max dla gracza, 0 gdy brak.</span>
+<span class="hk">WITH</span> d <span class="hk">AS</span> (<span class="hk">SELECT</span> receiver, received dzien <span class="hk">FROM</span> Challenge
+           <span class="hk">GROUP</span> <span class="hk">BY</span> receiver, received
+           <span class="hk">HAVING</span> <span class="hf">COUNT</span>(*) = <span class="hf">COUNT</span>(<span class="hk">CASE</span> <span class="hk">WHEN</span> solved = received <span class="hk">THEN</span> <span class="hn">1</span> <span class="hk">END</span>)),
+g <span class="hk">AS</span> (<span class="hk">SELECT</span> receiver,
+             dzien - <span class="hf">ROW_NUMBER</span>() <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> receiver <span class="hk">ORDER</span> <span class="hk">BY</span> dzien) grp
+      <span class="hk">FROM</span> d),
+r <span class="hk">AS</span> (<span class="hk">SELECT</span> receiver, <span class="hf">COUNT</span>(*) len <span class="hk">FROM</span> g <span class="hk">GROUP</span> <span class="hk">BY</span> receiver, grp)
+<span class="hk">SELECT</span> p.name, <span class="hf">COALESCE</span>(<span class="hf">MAX</span>(r.len), <span class="hn">0</span>) najdluzszy
+<span class="hk">FROM</span> Player p <span class="hk">LEFT</span> <span class="hk">JOIN</span> r <span class="hk">ON</span> r.receiver = p.name
+<span class="hk">GROUP</span> <span class="hk">BY</span> p.name;</code></pre></details>
 
-<!-- ================================================================ -->
-<h2 id="inserty">10. Dane → INSERT</h2>
+<h2 id="inserty">Dane → INSERT</h2>
+
 <p>Gdyby dane były tylko tabelką w treści (PDF/HTML), a nie plikiem <code>.sql</code>. <span class="noprint">Wklej tabelę (pierwszy wiersz = nazwy kolumn; kolumny rozdzielone tabulatorem, <code>|</code>, <code>;</code>, przecinkiem albo co najmniej 2 spacjami). Liczby zostają liczbami, <code>NULL</code>/puste → NULL, <code>RRRR-MM-DD</code> → <code>DATE '…'</code>, reszta → napis w apostrofach.</span></p>
 
 <p>To samo jako skrypt w Pythonie: <a href="wstaw.py">wstaw.py</a> (<code>python3 wstaw.py rejs &lt; tabela.txt &gt; dane.sql</code>, opcje <code>--pg</code>, <code>--create</code>).</p>
 <details open><summary>Ręcznie, bez skryptu</summary>
-<pre>CREATE TABLE rejs (numer NUMBER PRIMARY KEY, skad VARCHAR2(20) NOT NULL,
-                   poczatek NUMBER NOT NULL, kiedy DATE);
-INSERT INTO rejs VALUES (111, 'Laconia', 100, DATE '2025-01-31');
-INSERT INTO rejs (numer, skad, poczatek) VALUES (112, 'O''Hara', 200);  -- reszta = NULL</pre>
+<pre><code><span class="hk">CREATE</span> <span class="hk">TABLE</span> rejs (numer <span class="hk">NUMBER</span> <span class="hk">PRIMARY</span> <span class="hk">KEY</span>, skad <span class="hk">VARCHAR2</span>(<span class="hn">20</span>) <span class="hk">NOT</span> <span class="hk">NULL</span>,
+                   poczatek <span class="hk">NUMBER</span> <span class="hk">NOT</span> <span class="hk">NULL</span>, kiedy <span class="hk">DATE</span>);
+<span class="hk">INSERT</span> <span class="hk">INTO</span> rejs <span class="hk">VALUES</span> (<span class="hn">111</span>, <span class="hs">'Laconia'</span>, <span class="hn">100</span>, <span class="hk">DATE</span> <span class="hs">'2025-01-31'</span>);
+<span class="hk">INSERT</span> <span class="hk">INTO</span> rejs (numer, skad, poczatek) <span class="hk">VALUES</span> (<span class="hn">112</span>, <span class="hs">'O''Hara'</span>, <span class="hn">200</span>);  <span class="hc">-- reszta = NULL</span></code></pre>
 <p class="mut">Oracle (przed 23) nie przyjmuje kilku krotek w jednym <code>VALUES</code>; Postgres tak: <code>VALUES (…), (…);</code>.</p>
 </details>
 
-<p class="mut noprint" style="margin-top:40px">Wersja do druku: <a href="druk.pdf">druk.pdf</a>.</p>
-</main>
-<script>
-// przyciski "kopiuj" przy blokach kodu
-document.querySelectorAll('pre').forEach(p=>{const b=document.createElement('button');b.className='copy';b.textContent='kopiuj';b.onclick=()=>{navigator.clipboard.writeText(p.innerText.replace(/kopiuj$/,'').trimEnd());b.textContent='skopiowano';setTimeout(()=>b.textContent='kopiuj',1200)};p.appendChild(b)});
-// konwerter tabela -> INSERT
-function splitRow(l){l=l.trim().replace(/^\||\|$/g,'');if(l.includes('\t'))return l.split('\t');if(l.includes('|'))return l.split('|');if(l.includes(';'))return l.split(';');if(/ {2,}/.test(l))return l.split(/ {2,}/);if(l.includes(','))return l.split(',');return l.split(/\s+/)}
-function conv(txt,tab,db,create){const lines=txt.split('\n').filter(l=>l.trim()&&!/^[\s|+\-=:]+$/.test(l));if(!lines.length)return'';const head=splitRow(lines[0]).map(s=>s.trim());const rows=lines.slice(1).map(l=>splitRow(l).map(s=>s.trim()));const num=/^-?\d+(\.\d+)?$/,dat=/^\d{4}-\d{2}-\d{2}$/;const kind=head.map((_,i)=>{let k=null;for(const r of rows){const v=r[i];if(v===undefined||v===''||/^null$/i.test(v))continue;const t=num.test(v)?'n':dat.test(v)?'d':'s';k=k===null?t:(k===t?k:'s')}return k||'s'});const lit=(v,k)=>{if(v===undefined||v===''||/^null$/i.test(v))return'NULL';if(k==='n')return v;if(k==='d')return"DATE '"+v+"'";return"'"+v.replace(/^'(.*)'$/,'$1').replace(/'/g,"''")+"'"};let out='';if(create){const ty=k=>k==='n'?(db==='ora'?'NUMBER':'NUMERIC'):k==='d'?'DATE':(db==='ora'?'VARCHAR2(100)':'VARCHAR(100)');out+='CREATE TABLE '+tab+' (\n'+head.map((h,i)=>'  '+h+' '+ty(kind[i])).join(',\n')+'\n);\n'}for(const r of rows)out+='INSERT INTO '+tab+' VALUES ('+head.map((_,i)=>lit(r[i],kind[i])).join(', ')+');\n';return out}
-const $=id=>document.getElementById(id);
-if($('cv-go')){$('cv-go').onclick=()=>{$('cv-out').value=conv($('cv-in').value,$('cv-tab').value.trim()||'t',$('cv-db').value,$('cv-create').checked)};$('cv-copy').onclick=()=>navigator.clipboard.writeText($('cv-out').value)}
-</script>
-</body>
-</html>
+
+</main></div></body></html>

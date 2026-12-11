@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rekurencja: przykłady — SQL ściąga</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<div class="bar1"><a class="logo" href="index.html">SQL ściąga</a>
+<div class="szukaj"><input id="q-szukaj" type="search" placeholder="Szukaj (np. 00979, remisy, CYCLE)… skrót /" autocomplete="off"><div id="q-wyniki" class="wyniki"></div></div>
+<a class="druk" href="druk.pdf">druk.pdf</a></div>
+<nav class="bar2"><a href="index.html">Start</a><a href="testowanie.html">Testowanie</a><a href="bledy.html">Błędy</a><a href="oracle-pg.html">Oracle ↔ PG</a><a href="nulle.html">NULL-e</a><a href="wzorce.html">Wzorce</a><a href="rekurencja.html" class="akt">Rekurencja</a><a href="laby.html">Laby</a><a href="checklista.html">Checklista</a><a href="k2023-24.html">Klasówki</a><a href="inserty.html">INSERT</a><a href="piaskownica.html">Piaskownica</a></nav><nav class="bar3"><a href="rekurencja.html">Składnia i lista kontrolna</a><a href="rekurencja-przyklady.html" class="akt">Przykłady</a><a href="connect-by.html">CONNECT BY</a></nav>
+</header>
+<div class="uklad"><main>
+<h1>Rekurencja: przykłady</h1>
+
+<h3 id="r-liczby">Liczby 1..10</h3>
+<div class="two"><div><pre data-t="ora"><code><span class="hk">WITH</span> t (n) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> <span class="hk">dual</span>
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> n + <span class="hn">1</span> <span class="hk">FROM</span> t <span class="hk">WHERE</span> n &lt; <span class="hn">10</span>)
+<span class="hk">SELECT</span> <span class="hf">SUM</span>(n) <span class="hk">FROM</span> t;</code></pre></div>
+<div><pre data-t="pg"><code><span class="hk">WITH</span> <span class="hk">RECURSIVE</span> t (n) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> <span class="hn">1</span>
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> n + <span class="hn">1</span> <span class="hk">FROM</span> t <span class="hk">WHERE</span> n &lt; <span class="hn">10</span>)
+<span class="hk">SELECT</span> <span class="hf">SUM</span>(n) <span class="hk">FROM</span> t;</code></pre></div></div>
+
+<h3 id="r-czas">Osiągalność w czasie</h3>
+<p>(z jednego punktu; 2023/24 zad. 5): stop wynika z tego, że czas rośnie.</p>
+<pre data-t="rejsy-rek"><code><span class="hk">WITH</span> inf (numer, dokad, koniec) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> numer, dokad, koniec <span class="hk">FROM</span> rejs <span class="hk">WHERE</span> numer = <span class="hn">111</span>
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> r.numer, r.dokad, r.koniec
+  <span class="hk">FROM</span> inf i <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.skad = i.dokad <span class="hk">AND</span> r.poczatek &gt; i.koniec)
+<span class="hk">SELECT</span> dokad, <span class="hf">MIN</span>(koniec) kiedy <span class="hk">FROM</span> inf <span class="hk">GROUP</span> <span class="hk">BY</span> dokad;</code></pre>
+
+<h3 id="r-kazdy">Z każdego punktu naraz</h3>
+<p>dodaj kolumnę źródła i startuj od wszystkich wierszy (2023/24 zad. 6).</p>
+<pre data-t="rejsy-rek"><code><span class="hk">WITH</span> inf (src, numer, dokad, koniec) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> numer, numer, dokad, koniec <span class="hk">FROM</span> rejs
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> i.src, r.numer, r.dokad, r.koniec
+  <span class="hk">FROM</span> inf i <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.skad = i.dokad <span class="hk">AND</span> r.poczatek &gt; i.koniec)
+<span class="hk">SELECT</span> src, <span class="hf">COUNT</span>(<span class="hk">DISTINCT</span> numer) ile_zarazi <span class="hk">FROM</span> inf <span class="hk">GROUP</span> <span class="hk">BY</span> src;</code></pre>
+
+<h3 id="rek-cykl">Domknięcie przechodnie grafu z cyklami</h3>
+<p>(porty połączone rejsem, bez patrzenia na czas)</p>
+<div class="two"><div><b>Oracle: CYCLE</b><pre data-t="rejsy-ora"><code><span class="hk">WITH</span> path (a, b) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> skad, dokad <span class="hk">FROM</span> rejs
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> p.a, r.dokad
+  <span class="hk">FROM</span> path p <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.skad = p.b
+) <span class="hk">CYCLE</span> a, b <span class="hk">SET</span> cykl <span class="hk">TO</span> <span class="hn">1</span> <span class="hk">DEFAULT</span> <span class="hn">0</span>
+<span class="hk">SELECT</span> <span class="hk">DISTINCT</span> a, b <span class="hk">FROM</span> path;</code></pre>
+<p class="mut">Wiersz, którego <code>(a, b)</code> powtarza się u przodka, dostaje <code>cykl = 1</code> i nie jest dalej rozwijany. Wiersze z cyklem też trafiają do wyniku, więc <code>DISTINCT</code>.</p></div>
+<div><b>Postgres: UNION</b><pre data-t="rejsy-pg"><code><span class="hk">WITH</span> <span class="hk">RECURSIVE</span> path (a, b) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> skad, dokad <span class="hk">FROM</span> rejs
+  <span class="hk">UNION</span>                       <span class="hc">-- powtórzone (a,b) odpada</span>
+  <span class="hk">SELECT</span> p.a, r.dokad
+  <span class="hk">FROM</span> path p <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.skad = p.b
+)
+<span class="hk">SELECT</span> a, b <span class="hk">FROM</span> path;</code></pre>
+<p class="mut">Działa, bo w wierszu nie ma licznika. Gdyby był (<code>len</code>), każdy wiersz byłby nowy i pętla by nie ustała.</p></div></div>
+<h3 id="r-licznik">Bez CYCLE/UNION: licznik ≤ liczba wierzchołków</h3>
+<p>(działa wszędzie, ale może być wolne)</p>
+<pre data-t="rejsy-rek"><code><span class="hk">WITH</span> path (a, b, n) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> skad, dokad, <span class="hn">1</span> <span class="hk">FROM</span> rejs
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> p.a, r.dokad, p.n + <span class="hn">1</span>
+  <span class="hk">FROM</span> path p <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.skad = p.b
+  <span class="hk">WHERE</span> p.n &lt; (<span class="hk">SELECT</span> <span class="hf">COUNT</span>(*) <span class="hk">FROM</span> port))
+<span class="hk">SELECT</span> <span class="hk">DISTINCT</span> a, b <span class="hk">FROM</span> path;</code></pre>
+
+<h3 id="r-odl">Najkrótsza odległość w grafie z cyklami</h3>
+<p>(jak liczba Erdősa z mikroprojektu 4): ile kroków (wyzwań) dzieli Alicję od każdego gracza. Kolumna z licznikiem rośnie, więc <code>UNION</code> nie pomoże i potrzebne jest <code>CYCLE</code> po wierzchołku. Najmniejszą odległość bierze <code>MIN</code> na końcu. Liczba ścieżek może rosnąć wykładniczo; na małych danych to nie problem.</p>
+<div class="two"><div><b>Oracle</b><pre data-t="gry-ora"><code><span class="hk">WITH</span> odl (gracz, d) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> <span class="hs">'Alicja'</span>, <span class="hn">0</span> <span class="hk">FROM</span> <span class="hk">dual</span>
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> c.receiver, o.d + <span class="hn">1</span>
+  <span class="hk">FROM</span> odl o <span class="hk">JOIN</span> Challenge c <span class="hk">ON</span> c.sender = o.gracz
+) <span class="hk">CYCLE</span> gracz <span class="hk">SET</span> cykl <span class="hk">TO</span> <span class="hn">1</span> <span class="hk">DEFAULT</span> <span class="hn">0</span>
+<span class="hk">SELECT</span> p.name, <span class="hf">MIN</span>(o.d) odleglosc        <span class="hc">-- NULL = nieosiągalny</span>
+<span class="hk">FROM</span> Player p <span class="hk">LEFT</span> <span class="hk">JOIN</span> odl o <span class="hk">ON</span> o.gracz = p.name
+<span class="hk">GROUP</span> <span class="hk">BY</span> p.name;</code></pre></div>
+<div><b>Postgres 14+</b><pre data-t="gry-pg"><code><span class="hk">WITH</span> <span class="hk">RECURSIVE</span> odl (gracz, d) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> <span class="hf">CAST</span>(<span class="hs">'Alicja'</span> <span class="hk">AS</span> <span class="hk">VARCHAR</span>(<span class="hn">20</span>)), <span class="hn">0</span>
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> c.receiver, o.d + <span class="hn">1</span>
+  <span class="hk">FROM</span> odl o <span class="hk">JOIN</span> Challenge c <span class="hk">ON</span> c.sender = o.gracz
+) <span class="hk">CYCLE</span> gracz <span class="hk">SET</span> cykl <span class="hk">USING</span> sciezka
+<span class="hk">SELECT</span> p.name, <span class="hf">MIN</span>(o.d) odleglosc
+<span class="hk">FROM</span> Player p <span class="hk">LEFT</span> <span class="hk">JOIN</span> odl o <span class="hk">ON</span> o.gracz = p.name
+<span class="hk">GROUP</span> <span class="hk">BY</span> p.name;</code></pre></div></div>
+
+<h3 id="r-lancuch">Najdłuższy łańcuch</h3>
+<p>(2025/26 zad. 4): licznik + MAX na końcu.</p>
+<pre data-t="gry-rek"><code><span class="hk">WITH</span> ch (puzzle, receiver, len) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> puzzle, receiver, <span class="hn">1</span> <span class="hk">FROM</span> Challenge
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> c.puzzle, c.receiver, ch.len + <span class="hn">1</span>
+  <span class="hk">FROM</span> ch <span class="hk">JOIN</span> Challenge c <span class="hk">ON</span> c.puzzle = ch.puzzle <span class="hk">AND</span> c.sender = ch.receiver)
+<span class="hk">SELECT</span> <span class="hf">COALESCE</span>(<span class="hf">MAX</span>(len), <span class="hn">0</span>) <span class="hk">FROM</span> ch;</code></pre>
+
+<h3 id="r-napis">Ścieżka jako napis</h3>
+<pre data-t="rejsy-rek"><code><span class="hk">WITH</span> p (numer, dokad, koniec, trasa) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> numer, dokad, koniec, <span class="hf">CAST</span>(skad || <span class="hs">'-&gt;'</span> || dokad <span class="hk">AS</span> <span class="hk">VARCHAR</span>(<span class="hn">1000</span>))
+  <span class="hk">FROM</span> rejs <span class="hk">WHERE</span> numer = <span class="hn">111</span>
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> r.numer, r.dokad, r.koniec, <span class="hf">CAST</span>(p.trasa || <span class="hs">'-&gt;'</span> || r.dokad <span class="hk">AS</span> <span class="hk">VARCHAR</span>(<span class="hn">1000</span>))
+  <span class="hk">FROM</span> p <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.skad = p.dokad <span class="hk">AND</span> r.poczatek &gt; p.koniec)
+<span class="hk">SELECT</span> numer, trasa <span class="hk">FROM</span> p;</code></pre>
+
+
+<div class="nawig"><a href="rekurencja.html"><small>← poprzednia</small>Składnia i lista kontrolna</a><a href="connect-by.html" style="text-align:right"><small>następna →</small>CONNECT BY</a></div>
+</main><aside class="spis"><b>Na tej stronie</b><a href="#r-liczby">Liczby 1..10</a><a href="#r-czas">Osiągalność w czasie</a><a href="#r-kazdy">Z każdego punktu naraz</a><a href="#rek-cykl">Domknięcie przechodnie grafu z cyklami</a><a href="#r-licznik">Bez CYCLE/UNION: licznik ≤ liczba wierzchołków</a><a href="#r-odl">Najkrótsza odległość w grafie z cyklami</a><a href="#r-lancuch">Najdłuższy łańcuch</a><a href="#r-napis">Ścieżka jako napis</a></aside></div>
+<script src="szukaj.js"></script>
+<script src="wspolne.js"></script>
+</body>
+</html>
