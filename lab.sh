@@ -9,6 +9,7 @@
 #   wszystkie.sql         @wszystkie = uruchom po kolei wszystkie zadN.sql
 #   czysc.sql             @czysc = usuń WSZYSTKIE tabele z konta (przed ponownym ładowaniem danych)
 #   ora                   ./ora = wejście do sqlplus z rlwrap i start.sql
+#   .vscode/settings.json kolorowanie Oracle w VS Code (jeśli jest `code`; instaluje rozszerzenie xyz.plsql-language)
 set -euo pipefail
 IMIE=${1:-"Imię Nazwisko"}
 INDEKS=${2:-"nr indeksu"}
@@ -73,10 +74,28 @@ fi
 EOF
 chmod +x ora
 
+# VS Code: kolorowanie składni Oracle (wbudowane kolorowanie SQL działa i bez tego)
+if command -v code >/dev/null; then
+  if code --install-extension xyz.plsql-language >/dev/null 2>&1; then
+    mkdir -p .vscode
+    [ -e .vscode/settings.json ] || cat > .vscode/settings.json <<'EOF2'
+{
+  "files.associations": { "*.sql": "plsql" },
+  "files.autoSave": "afterDelay",
+  "editor.wordWrap": "off",
+  "editor.renderWhitespace": "boundary"
+}
+EOF2
+    echo "VS Code: zainstalowano kolorowanie Oracle (xyz.plsql-language). Otwórz:  code ~/klasowka"
+  else
+    echo "VS Code: nie udało się zainstalować rozszerzenia (sieć?). Wbudowane kolorowanie SQL i tak działa."
+  fi
+fi
+
 echo "Gotowe: $K"
 ls -1 "$K"
 echo
 echo "Dalej:"
 echo "  1. Zapisz plik z danymi z Moodle'a do $K (np. dane.sql)."
-echo "  2. cd $K && ./ora          (hasło do Oracle)"
+echo "  2. cd $K && ./ora          (hasło do Oracle; w VS Code: code ~/klasowka, terminal Ctrl+\`)"
 echo "  3. W sqlplus:  @dane       potem  @zad1  albo  @wszystkie"

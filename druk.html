@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="style.css"></head>
 <body><div class="uklad"><main>
 <h1>SQL — ściąga na klasówkę</h1>
-<!--SPIS-->
+<p><b>Spis treści</b></p><table><tr><td>Esencja</td><td>str. 1</td></tr><tr><td>Środowisko w labie: gdzie piszesz, jak uruchamiasz i testujesz</td><td>str. 3</td></tr><tr><td>Błędy i komunikaty</td><td>str. 6</td></tr><tr><td>Zły wynik: objaw → przyczyna → poprawka</td><td>str. 7</td></tr><tr><td>Składnia Oracle 21c na skróty</td><td>str. 9</td></tr><tr><td>Reguły: GROUP BY, HAVING, funkcje okna</td><td>str. 10</td></tr><tr><td>NULL-e: skąd się biorą i jak je obsłużyć</td><td>str. 12</td></tr><tr><td>Wzorce: złączenia i agregacja</td><td>str. 13</td></tr><tr><td>Podzapytania skorelowane: EXISTS, NOT EXISTS, licznik dla każdego wiersza</td><td>str. 15</td></tr><tr><td>Wzorce: funkcje okna</td><td>str. 17</td></tr><tr><td>Rekurencja: składnia i lista kontrolna</td><td>str. 18</td></tr><tr><td>Rekurencja: przykłady</td><td>str. 18</td></tr><tr><td>CONNECT BY (tylko Oracle)</td><td>str. 20</td></tr><tr><td>Klasówka 2023/24 (rejsy)</td><td>str. 20</td></tr><tr><td>Klasówka 2024/25 (firmy)</td><td>str. 22</td></tr><tr><td>Klasówka 2025/26 (gry i zagadki)</td><td>str. 24</td></tr><tr><td>Lista kontrolna i triki</td><td>str. 26</td></tr><tr><td>Z labów i mikroprojektów</td><td>str. 26</td></tr><tr><td>Dane → INSERT</td><td>str. 27</td></tr></table>
 <h2 id="esencja">Esencja</h2>
 
 <p class="mut">Najważniejsze na jednym ekranie. Każdy kafel ma link „szczegóły →” do pełnej strony. Pole szukania na górze (skrót <code>/</code>) przeszukuje wszystko.</p>
@@ -19,6 +19,7 @@ cd ~/klasowka &amp;&amp; ./ora        # hasło do Oracle</code></pre>
 <tr><td><code>/</code></td><td>powtórz ostatnie</td></tr>
 <tr><td><code>@wszystkie</code></td><td>wszystko przed oddaniem</td></tr>
 </table>
+<p>VS Code: <code>lab.sh</code> dodaje kolorowanie Oracle; ręcznie <code>code --install-extension xyz.plsql-language</code> (<a href="#">więcej</a>).</p>
 <p>Plik = jedno zapytanie zakończone <code>;</code>, z nagłówkiem. <b><code>;</code> musi być ostatnim znakiem linii</b>: <code>…; -- komentarz</code> daje ORA-00933. <a href="#">szczegóły →</a></p></div>
 
 <div class="k"><h3 id="e-21c">Oracle 21c: inaczej niż wszędzie</h3>
@@ -151,6 +152,16 @@ bash lab.sh "Imię Nazwisko" <span class="hn">123456</span> <span class="hn">5</
 <span class="hk">SET</span> NUMWIDTH <span class="hn">15</span>
 <span class="hk">ALTER</span> <span class="hk">SESSION</span> <span class="hk">SET</span> NLS_DATE_FORMAT = <span class="hs">'YYYY-MM-DD'</span>;</code></pre>
 <p>Zapisz jako <code>~/klasowka/start.sql</code>. Potem <code>cd ~/klasowka</code>, <code>rlwrap -ir sqlplus</code> (albo samo <code>sqlplus</code>) i w środku <code>@start</code>.</p></details>
+
+<h3 id="vscode">VS Code: kolorowanie składni</h3>
+<p><code>lab.sh</code> robi to sam, jeśli jest polecenie <code>code</code>: instaluje rozszerzenie <b>Oracle PL/SQL</b> (<code>xyz.plsql-language</code>) i zapisuje <code>~/klasowka/.vscode/settings.json</code> (pliki <code>.sql</code> jako PL/SQL, autozapis). Ręcznie, np. na wyczyszczonym koncie:</p>
+<pre><code>code <span class="hc">--install-extension xyz.plsql-language</span>
+code ~/klasowka</code></pre>
+<ul>
+<li>Bez rozszerzenia VS Code też koloruje <code>.sql</code> (wbudowany „SQL”), tylko słabiej zna słowa Oracle. Język pliku zmienisz w prawym dolnym rogu (np. „SQL” → „PL/SQL”).</li>
+<li>Terminal w VS Code: <b>Ctrl+`</b>, tam <code>./ora</code>, a potem <code>@zad1</code> po każdym zapisie (Ctrl+S). Edytor i sqlplus masz w jednym oknie.</li>
+<li>Gdy rozszerzenie się nie instaluje (brak sieci): Ctrl+Shift+X, wpisz „Oracle PL/SQL”, Install.</li>
+</ul>
 
 <h3 id="sqlplus">Cykl pracy</h3>
 <pre><code>cd ~/klasowka
