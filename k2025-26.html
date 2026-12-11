@@ -57,6 +57,20 @@
   <span class="hk">SELECT</span> c.puzzle, c.receiver, ch.len + <span class="hn">1</span>
   <span class="hk">FROM</span> ch <span class="hk">JOIN</span> Challenge c <span class="hk">ON</span> c.puzzle = ch.puzzle <span class="hk">AND</span> c.sender = ch.receiver)
 <span class="hk">SELECT</span> <span class="hf">COALESCE</span>(<span class="hf">MAX</span>(len), <span class="hn">0</span>) najdluzszy <span class="hk">FROM</span> ch;</code></pre></details>
+<details><summary>Wzorcowe 4, wersja szybsza (start tylko z końców ciągów, NOT EXISTS)</summary><pre><code><span class="hc">-- 2025/26 zad. 4, wersja szybsza (Oracle)</span>
+<span class="hc">-- Idziemy od KOŃCA ciągu wstecz. Start tylko z wyzwań, których adresat nie przekazał</span>
+<span class="hc">-- tej zagadki dalej (NOT EXISTS), bo ciąg zaczęty w środku jest zawsze krótszy niż</span>
+<span class="hc">-- ten sam ciąg liczony od końca. Krok: kto wysłał tę zagadkę obecnemu nadawcy.</span>
+<span class="hc">-- Złożoność w najgorszym razie ta sama (wszystkie ścieżki), ale dużo mniej wierszy.</span>
+<span class="hk">WITH</span> ciagi (puzzle, gracz, dlugosc) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> c.puzzle, c.sender, <span class="hn">1</span>
+  <span class="hk">FROM</span> Challenge c
+  <span class="hk">WHERE</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (<span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> Challenge n
+                    <span class="hk">WHERE</span> n.puzzle = c.puzzle <span class="hk">AND</span> n.sender = c.receiver)
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> d.puzzle, c.sender, d.dlugosc + <span class="hn">1</span>
+  <span class="hk">FROM</span> ciagi d <span class="hk">JOIN</span> Challenge c <span class="hk">ON</span> c.puzzle = d.puzzle <span class="hk">AND</span> c.receiver = d.gracz)
+<span class="hk">SELECT</span> <span class="hf">COALESCE</span>(<span class="hf">MAX</span>(dlugosc), <span class="hn">0</span>) najdluzszy <span class="hk">FROM</span> ciagi;</code></pre></details>
 <details><summary>Wzorcowe 5</summary><pre><code><span class="hc">-- 2025/26 zad. 5 (Oracle)</span>
 <span class="hc">-- d = (gracz, dzień), w którym wszystkie otrzymane tego dnia wyzwania rozwiązał tego</span>
 <span class="hc">--     samego dnia (COUNT(*) = liczba takich, że solved = received; NULL nie liczy się).</span>
