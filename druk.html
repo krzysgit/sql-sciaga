@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="style.css"></head>
 <body><div class="uklad"><main>
 <h1>SQL — ściąga na klasówkę</h1>
-<p><b>Spis treści</b></p><table><tr><td>Na start (pierwsze 5 minut)</td><td>str. 1</td></tr><tr><td>Środowisko w labie: gdzie piszesz, jak uruchamiasz i testujesz</td><td>str. 1</td></tr><tr><td>Błędy i komunikaty</td><td>str. 4</td></tr><tr><td>Składnia Oracle 21c na skróty</td><td>str. 5</td></tr><tr><td>NULL-e: skąd się biorą i jak je obsłużyć</td><td>str. 5</td></tr><tr><td>Wzorce: złączenia i agregacja</td><td>str. 7</td></tr><tr><td>Wzorce: funkcje okna</td><td>str. 9</td></tr><tr><td>Rekurencja: składnia i lista kontrolna</td><td>str. 10</td></tr><tr><td>Rekurencja: przykłady</td><td>str. 10</td></tr><tr><td>CONNECT BY (tylko Oracle)</td><td>str. 12</td></tr><tr><td>Z labów i mikroprojektów</td><td>str. 12</td></tr><tr><td>Lista kontrolna i triki</td><td>str. 13</td></tr><tr><td>Klasówka 2023/24 (rejsy)</td><td>str. 14</td></tr><tr><td>Klasówka 2024/25 (firmy)</td><td>str. 15</td></tr><tr><td>Klasówka 2025/26 (gry i zagadki)</td><td>str. 17</td></tr><tr><td>Dane → INSERT</td><td>str. 19</td></tr></table>
+<p><b>Spis treści</b></p><table><tr><td>Na start (pierwsze 5 minut)</td><td>str. 1</td></tr><tr><td>Środowisko w labie: gdzie piszesz, jak uruchamiasz i testujesz</td><td>str. 1</td></tr><tr><td>Błędy i komunikaty</td><td>str. 4</td></tr><tr><td>Zły wynik: objaw → przyczyna → poprawka</td><td>str. 5</td></tr><tr><td>Składnia Oracle 21c na skróty</td><td>str. 7</td></tr><tr><td>NULL-e: skąd się biorą i jak je obsłużyć</td><td>str. 7</td></tr><tr><td>Wzorce: złączenia i agregacja</td><td>str. 9</td></tr><tr><td>Wzorce: funkcje okna</td><td>str. 11</td></tr><tr><td>Rekurencja: składnia i lista kontrolna</td><td>str. 12</td></tr><tr><td>Rekurencja: przykłady</td><td>str. 12</td></tr><tr><td>CONNECT BY (tylko Oracle)</td><td>str. 14</td></tr><tr><td>Z labów i mikroprojektów</td><td>str. 14</td></tr><tr><td>Lista kontrolna i triki</td><td>str. 15</td></tr><tr><td>Klasówka 2023/24 (rejsy)</td><td>str. 16</td></tr><tr><td>Klasówka 2024/25 (firmy)</td><td>str. 17</td></tr><tr><td>Klasówka 2025/26 (gry i zagadki)</td><td>str. 19</td></tr><tr><td>Dane → INSERT</td><td>str. 21</td></tr></table>
 <h2 id="start">Na start (pierwsze 5 minut)</h2>
 
 <ol>
@@ -147,6 +147,76 @@ exit</code></pre>
 <tr><td>sqlplus: <code>Enter value for …</code></td><td><code>&amp;</code> w napisie</td><td><code>SET DEFINE OFF</code></td></tr>
 <tr><td>sqlplus: numer linii i czekanie</td><td>brak <code>;</code> na końcu</td><td><code>/</code> wykonuje, <code>.</code> porzuca</td></tr>
 <tr><td>sqlplus: <code>SP2-…</code> w środku zapytania</td><td>pusta linia w środku zapytania</td><td>usuń pustą linię albo <code>SET SQLBLANKLINES ON</code></td></tr>
+</table>
+
+<h2 id="zly">Zły wynik: objaw → przyczyna → poprawka</h2>
+
+<p class="mut">Zapytanie się wykonuje, ale wynik nie jest taki, jaki powinien. Znajdź swój objaw (albo wpisz go w pole szukania na górze).</p>
+
+<h3 id="z-null-zero">NULL zamiast 0 (albo 0 zamiast NULL)</h3>
+<table>
+<tr><th>Objaw</th><th>Przyczyna</th><th>Poprawka</th></tr>
+<tr><td>dostaję <b>NULL, a ma być 0</b> (np. suma dla firmy bez transakcji)</td><td><code>SUM/AVG/MAX</code> z pustej grupy (po LEFT JOIN nie było dopasowań) daje NULL</td><td><code>COALESCE(SUM(x), 0)</code>; COALESCE <b>na zewnątrz</b> agregatu</td></tr>
+<tr><td>dostaję <b>NULL, a ma być 0</b> przy liczeniu</td><td>liczysz <code>SUM(CASE … THEN 1 END)</code> (bez ELSE) albo liczysz z podzapytania bez wierszy</td><td><code>COUNT(CASE WHEN … THEN 1 END)</code> (COUNT nigdy nie daje NULL) albo <code>ELSE 0</code></td></tr>
+<tr><td>dostaję <b>1 zamiast 0</b></td><td><code>COUNT(*)</code> po LEFT JOIN liczy też wiersz z samymi NULL-ami</td><td><code>COUNT(r.numer)</code>: kolumna z prawej tabeli, najlepiej klucz</td></tr>
+<tr><td>dostaję <b>0, a ma być NULL</b> („jeśli brak, wypisz NULL”)</td><td>niepotrzebny <code>COALESCE</code>, albo <code>COUNT</code> tam, gdzie treść chce NULL</td><td>usuń COALESCE; dla liczników: <code>NULLIF(COUNT(x), 0)</code></td></tr>
+<tr><td>NULL w obliczeniu, choć „powinno coś wyjść”</td><td>jeden składnik jest NULL (<code>a + NULL = NULL</code>, <code>solved - received</code> przy nierozwiązanym)</td><td><code>COALESCE(a, 0) + …</code> albo odfiltruj <code>IS NOT NULL</code>, zależnie od treści</td></tr>
+<tr><td><b>jeden wiersz z NULL</b>, a ma być pusty wynik</td><td>agregat bez <code>GROUP BY</code> na pustym zbiorze zawsze daje 1 wiersz</td><td><code>HAVING COUNT(*) &gt; 0</code> albo <code>GROUP BY</code></td></tr>
+<tr><td><b>pusty wynik</b>, a ma być wiersz z 0</td><td><code>GROUP BY</code> na pustym zbiorze daje 0 wierszy</td><td>agregat bez GROUP BY (jeden wynik) albo LEFT JOIN od tabeli, która ma wszystkie elementy</td></tr>
+</table>
+<pre data-t="rejsy"><code><span class="hc">-- każdy statek, także bez rejsów: liczba rejsów i łączny czas</span>
+<span class="hk">SELECT</span> s.nazwa,
+       <span class="hf">COUNT</span>(r.numer) ile,                          <span class="hc">-- nie COUNT(*): dałby 1</span>
+       <span class="hf">COALESCE</span>(<span class="hf">SUM</span>(r.koniec - r.poczatek), <span class="hn">0</span>) czas <span class="hc">-- bez COALESCE: NULL</span>
+<span class="hk">FROM</span> statek s <span class="hk">LEFT</span> <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.statek = s.nazwa
+<span class="hk">GROUP</span> <span class="hk">BY</span> s.nazwa;</code></pre>
+
+<h3 id="z-brakuje">Brakuje wierszy</h3>
+<table>
+<tr><th>Objaw</th><th>Przyczyna</th><th>Poprawka</th></tr>
+<tr><td>brakuje elementów <b>bez dopasowań</b> (firma bez zakupów, gracz bez wyzwań)</td><td>zwykły <code>JOIN</code> odrzuca wiersze bez pary</td><td><code>FROM wszystkie LEFT JOIN …</code>, zaczynając od tabeli z <b>wszystkimi</b> elementami</td></tr>
+<tr><td>mam LEFT JOIN, a i tak brakuje</td><td>warunek na prawą tabelę w <code>WHERE</code> (dla brakujących jest NULL → odpada)</td><td>przenieś warunek do <code>ON</code>: <code>LEFT JOIN rejs r ON r.statek = s.nazwa AND r.koniec &gt; 100</code></td></tr>
+<tr><td>mam LEFT JOIN, a dalej zwykły JOIN</td><td>kolejny <code>JOIN</code> do prawej tabeli usuwa wiersze z NULL-ami</td><td>dalsze złączenia też <code>LEFT JOIN</code>, albo policz prawą stronę w podzapytaniu</td></tr>
+<tr><td><b>pusty wynik</b> przy <code>NOT IN</code></td><td>podzapytanie zwraca choć jeden NULL</td><td><code>NOT EXISTS</code></td></tr>
+<tr><td>pusty wynik przy porównaniu z NULL</td><td><code>x = NULL</code>, <code>x &lt;&gt; NULL</code> nigdy nie są prawdą</td><td><code>IS NULL</code> / <code>IS NOT NULL</code></td></tr>
+<tr><td>znika element z NULL-em w kolumnie</td><td><code>WHERE kol &lt;&gt; 'a'</code> odrzuca też NULL</td><td><code>WHERE kol &lt;&gt; 'a' OR kol IS NULL</code></td></tr>
+<tr><td>tylko <b>jeden</b> z remisujących</td><td><code>FETCH FIRST 1 ROWS ONLY</code>, <code>ROWNUM = 1</code>, <code>ROW_NUMBER() = 1</code></td><td><code>= (SELECT MAX …)</code>, <code>RANK() = 1</code>, <code>FETCH FIRST 1 ROWS WITH TIES</code></td></tr>
+<tr><td>napis nie pasuje, choć „jest w danych”</td><td>wielkość liter albo spacje (<code>'Ceres'</code> ≠ <code>'ceres '</code>)</td><td>sprawdź <code>SELECT DISTINCT kol</code>; ewentualnie <code>TRIM</code>, <code>UPPER</code></td></tr>
+<tr><td>brakuje elementu, który „od siebie” też się liczy (rekurencja)</td><td>start rekurencji nie zawiera samego elementu</td><td>w starcie wybierz go samego (np. <code>SELECT name, name FROM Company</code>)</td></tr>
+<tr><td>brakuje przypadku granicznego</td><td><code>&lt;</code> zamiast <code>&lt;=</code> („co najmniej”, „co najwyżej”), <code>&gt;</code> zamiast <code>&gt;=</code></td><td>sprawdź każde porównanie z treścią: „ściśle” = <code>&lt;</code>/<code>&gt;</code></td></tr>
+</table>
+
+<h3 id="z-za-duzo">Za dużo wierszy albo za duże liczby</h3>
+<table>
+<tr><th>Objaw</th><th>Przyczyna</th><th>Poprawka</th></tr>
+<tr><td><b>powtórzone wiersze</b></td><td>złączenie 1:N (np. statek z rejsami) przy wypisywaniu tylko kolumn „jedynki”</td><td><code>DISTINCT</code> albo <code>EXISTS</code> zamiast JOIN</td></tr>
+<tr><td><b>sumy / liczniki podwojone, potrojone</b></td><td>dwa złączenia 1:N naraz (rejsy i manifest): każdy rejs liczy się tyle razy, ile ma towarów</td><td>agreguj osobno w podzapytaniach, potem złącz; albo <code>COUNT(DISTINCT r.numer)</code></td></tr>
+<tr><td>ogromnie dużo wierszy</td><td>brak warunku złączenia (iloczyn kartezjański), np. <code>FROM a, b</code> bez <code>WHERE a.x = b.y</code></td><td>dopisz warunek / użyj <code>JOIN … ON</code></td></tr>
+<tr><td>para w obu kolejnościach (A,B) i (B,A), albo (A,A)</td><td>samozłączenie bez porządku</td><td><code>a.id &lt; b.id</code></td></tr>
+<tr><td>rekurencja: te same wiersze wiele razy</td><td>do wiersza prowadzi kilka ścieżek</td><td><code>DISTINCT</code> / <code>MIN</code> w końcowym SELECT</td></tr>
+<tr><td>dwa „różne” elementy zlały się w jeden</td><td><code>GROUP BY</code> po nazwie zamiast po kluczu</td><td>grupuj po kluczu (<code>id</code>), nazwę dołóż do GROUP BY</td></tr>
+</table>
+<pre data-t="rejsy"><code><span class="hc">-- ŹLE: rejs z 3 towarami liczy się 3 razy</span>
+<span class="hk">SELECT</span> s.nazwa, <span class="hf">COUNT</span>(r.numer) rejsy, <span class="hf">SUM</span>(m.ilosc) masa
+<span class="hk">FROM</span> statek s <span class="hk">LEFT</span> <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.statek = s.nazwa
+              <span class="hk">LEFT</span> <span class="hk">JOIN</span> manifest m <span class="hk">ON</span> m.rejs = r.numer
+<span class="hk">GROUP</span> <span class="hk">BY</span> s.nazwa;</code></pre>
+<pre data-t="rejsy"><code><span class="hc">-- DOBRZE: COUNT(DISTINCT …) albo osobne agregaty</span>
+<span class="hk">SELECT</span> s.nazwa, <span class="hf">COUNT</span>(<span class="hk">DISTINCT</span> r.numer) rejsy, <span class="hf">COALESCE</span>(<span class="hf">SUM</span>(m.ilosc), <span class="hn">0</span>) masa
+<span class="hk">FROM</span> statek s <span class="hk">LEFT</span> <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.statek = s.nazwa
+              <span class="hk">LEFT</span> <span class="hk">JOIN</span> manifest m <span class="hk">ON</span> m.rejs = r.numer
+<span class="hk">GROUP</span> <span class="hk">BY</span> s.nazwa;</code></pre>
+
+<h3 id="z-liczby">Złe wartości liczbowe i kolejność</h3>
+<table>
+<tr><th>Objaw</th><th>Przyczyna</th><th>Poprawka</th></tr>
+<tr><td>średnia „za duża”</td><td><code>AVG</code> pomija NULL-e (nie liczy ich jak 0), albo uśrednia zdublowane wiersze po JOIN</td><td><code>AVG(COALESCE(x, 0))</code>, jeśli NULL ma być zerem; usuń duplikaty przed AVG</td></tr>
+<tr><td>ułamek zamiast procentu (0.43 zamiast 43)</td><td>brak <code>* 100</code></td><td><code>100 * a / b</code></td></tr>
+<tr><td>czas o 1 za mały / za duży</td><td>„powiększony o jeden”, „włącznie”</td><td><code>koniec - poczatek + 1</code></td></tr>
+<tr><td>różnica dat ułamkowa</td><td><code>DATE</code> w Oracle ma godziny</td><td><code>TRUNC(d2) - TRUNC(d1)</code></td></tr>
+<tr><td>zła kolejność</td><td>brak <code>ORDER BY</code> w głównym zapytaniu (ORDER BY w podzapytaniu się nie liczy); <code>DESC</code> tylko przy jednej kolumnie</td><td><code>ORDER BY</code> na końcu zewnętrznego SELECT; <code>ORDER BY a DESC, b DESC</code></td></tr>
+<tr><td>NULL-e na początku przy <code>DESC</code></td><td>w Oracle NULL jest „największy”</td><td><code>ORDER BY x DESC NULLS LAST</code></td></tr>
+<tr><td>liczby sortują się „10, 2, 3”</td><td>to napisy</td><td><code>ORDER BY TO_NUMBER(x)</code> albo sortuj po kolumnie liczbowej</td></tr>
 </table>
 
 <h2 id="roznice">Składnia Oracle 21c na skróty</h2>
