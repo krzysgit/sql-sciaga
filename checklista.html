@@ -47,20 +47,6 @@
 <li><b>Elegancja (1 pkt):</b> funkcje okna zamiast skorelowanych podzapytań w pętli; sensowne nazwy CTE; brak zbędnych JOIN-ów; jedno przejście zamiast kilku identycznych CTE.</li>
 <li><b>Przy rekurencji</b> przenoś w wierszu wszystko, czego potrzebuje następny krok, zamiast dołączać tabelę ponownie podzapytaniem (Oracle potrafi wtedy zgłosić fałszywy cykl, ORA-32044).</li>
 </ul>
-<details><summary>Wzorcowe 4, wersja szybsza (start tylko z końców ciągów, NOT EXISTS)</summary><pre><code><span class="hc">-- 2025/26 zad. 4, wersja szybsza (Oracle)</span>
-<span class="hc">-- Idziemy od KOŃCA ciągu wstecz. Start tylko z wyzwań, których adresat nie przekazał</span>
-<span class="hc">-- tej zagadki dalej (NOT EXISTS), bo ciąg zaczęty w środku jest zawsze krótszy niż</span>
-<span class="hc">-- ten sam ciąg liczony od końca. Krok: kto wysłał tę zagadkę obecnemu nadawcy.</span>
-<span class="hc">-- Złożoność w najgorszym razie ta sama (wszystkie ścieżki), ale dużo mniej wierszy.</span>
-<span class="hk">WITH</span> ciagi (puzzle, gracz, dlugosc) <span class="hk">AS</span> (
-  <span class="hk">SELECT</span> c.puzzle, c.sender, <span class="hn">1</span>
-  <span class="hk">FROM</span> Challenge c
-  <span class="hk">WHERE</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (<span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> Challenge n
-                    <span class="hk">WHERE</span> n.puzzle = c.puzzle <span class="hk">AND</span> n.sender = c.receiver)
-  <span class="hk">UNION</span> <span class="hk">ALL</span>
-  <span class="hk">SELECT</span> d.puzzle, c.sender, d.dlugosc + <span class="hn">1</span>
-  <span class="hk">FROM</span> ciagi d <span class="hk">JOIN</span> Challenge c <span class="hk">ON</span> c.puzzle = d.puzzle <span class="hk">AND</span> c.receiver = d.gracz)
-<span class="hk">SELECT</span> <span class="hf">COALESCE</span>(<span class="hf">MAX</span>(dlugosc), <span class="hn">0</span>) najdluzszy <span class="hk">FROM</span> ciagi;</code></pre></details>
 
 
 <div class="nawig"><a href="laby.html"><small>← poprzednia</small>Laby i mikroprojekty</a><a href="k2023-24.html" style="text-align:right"><small>następna →</small>2023/24 rejsy</a></div>
