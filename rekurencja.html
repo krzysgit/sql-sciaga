@@ -29,13 +29,14 @@
 <ol>
 <li><b>Lista kolumn</b> <code>t(a, b, c)</code> po nazwie (bez niej ORA-32039). Słowa <code>RECURSIVE</code> w Oracle się nie pisze.</li>
 <li><b>Start</b> bez odwołania do t. <b>Krok</b> odwołuje się do t <b>dokładnie raz</b>, w FROM/JOIN.</li>
-<li><b>Bez agregatów</b>, <code>DISTINCT</code>, <code>GROUP BY</code> i podzapytań do t w kroku (ORA-32486). Agregujesz w końcowym SELECT.</li>
+<li><b>Bez agregatów</b>, <code>DISTINCT</code>, <code>GROUP BY</code> w kroku (ORA-32486) i bez podzapytań do t (ORA-32042). Agregujesz w końcowym SELECT. Funkcje okna i <code>NOT EXISTS</code> do innych tabel w kroku działają.</li>
+<li><b>21.3 (lab): warunki kroku pisz w <code>ON</code>, nie w <code>WHERE</code>.</b> Krok z <code>JOIN … ON …</code> i <code>WHERE</code> potrafi dać fałszywe <code>ORA-32044</code>, nawet z licznikiem. Jeśli się zdarzy: przenieś warunek do <code>ON</code>, albo złącz przecinkiem (<code>FROM t, rejs r WHERE …</code>), albo dodaj <code>CYCLE</code>.</li>
 <li><b>Warunek stopu</b> (inaczej zapytanie się nie kończy albo ORA-32044), czyli coś, co gwarantuje, że krok w końcu da 0 wierszy:
  <ul><li>coś rośnie ściśle (czas: <code>r.poczatek &gt; t.koniec</code>; licznik z ograniczeniem),</li>
  <li>licznik kroków <code>t.n &lt; (SELECT COUNT(*) FROM …)</code> (dłuższa ścieżka bez powtórzeń nie istnieje),</li>
  <li>klauzula <code>CYCLE kolumny SET cykl TO 1 DEFAULT 0</code> po nawiasie CTE (zob. <a href="rekurencja-przyklady.html#rek-cykl">cykle</a>).</li></ul></li>
 <li><b>Kolumny do przodu:</b> wszystko, czego potrzebuje następny krok (np. <code>dokad, koniec</code>) i końcowy wynik (np. źródło <code>src</code>, długość <code>len</code>), musi być w liście kolumn.</li>
-<li><b>Typy ustala start.</b> Jeśli w kroku doklejasz napis, w starcie zrób <code>CAST(x AS VARCHAR2(1000))</code>, żeby napis miał miejsce na doklejanie.</li>
+<li><b>Typy ustala start.</b> Gdy w kroku doklejasz napis, <code>CAST(x AS VARCHAR2(1000))</code> w starcie to bezpieczny zwyczaj (w labowym 21c działa też bez niego). Uwaga: kolumna 1000 znaków rozjeżdża wynik w sqlplus → <code>COLUMN trasa FORMAT a60</code>.</li>
 <li>Duplikaty: do jednego wiersza można dojść kilkoma drogami, więc w końcowym SELECT często <code>DISTINCT</code> albo <code>MIN/MAX</code>. Bez deduplikacji w kroku liczba ścieżek może rosnąć wykładniczo.</li>
 </ol>
 

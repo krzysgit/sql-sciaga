@@ -28,7 +28,8 @@
 <pre><code><span class="hk">CREATE</span> <span class="hk">TABLE</span> rejs (numer <span class="hk">NUMBER</span> <span class="hk">PRIMARY</span> <span class="hk">KEY</span>, skad <span class="hk">VARCHAR2</span>(<span class="hn">20</span>) <span class="hk">NOT</span> <span class="hk">NULL</span>,
                    poczatek <span class="hk">NUMBER</span> <span class="hk">NOT</span> <span class="hk">NULL</span>, kiedy <span class="hk">DATE</span>);
 <span class="hk">INSERT</span> <span class="hk">INTO</span> rejs <span class="hk">VALUES</span> (<span class="hn">111</span>, <span class="hs">'Laconia'</span>, <span class="hn">100</span>, <span class="hk">DATE</span> <span class="hs">'2025-01-31'</span>);
-<span class="hk">INSERT</span> <span class="hk">INTO</span> rejs (numer, skad, poczatek) <span class="hk">VALUES</span> (<span class="hn">112</span>, <span class="hs">'O''Hara'</span>, <span class="hn">200</span>);  <span class="hc">-- reszta = NULL</span></code></pre>
+<span class="hc">-- reszta = NULL</span>
+<span class="hk">INSERT</span> <span class="hk">INTO</span> rejs (numer, skad, poczatek) <span class="hk">VALUES</span> (<span class="hn">112</span>, <span class="hs">'O''Hara'</span>, <span class="hn">200</span>);</code></pre>
 <p class="mut">Oracle 21c nie przyjmuje kilku krotek w jednym <code>VALUES</code>: jeden INSERT na wiersz.</p>
 </details>
 

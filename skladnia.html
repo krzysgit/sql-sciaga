@@ -31,6 +31,9 @@
 <tr><td>Typy</td><td><code>NUMBER</code>, <code>NUMBER(p, s)</code>, <code>VARCHAR2(n)</code>, <code>CHAR(n)</code>, <code>DATE</code> (z godziną); rzutowanie <code>CAST(x AS VARCHAR2(100))</code>, <code>TO_CHAR(x)</code>, <code>TO_NUMBER(s)</code></td></tr>
 <tr><td>Argmax w grupie (krócej)</td><td><code>MAX(nazwa) KEEP (DENSE_RANK FIRST ORDER BY ile DESC)</code>: wartość z wiersza o największym <code>ile</code> (przy remisie MAX z remisujących)</td></tr>
 <tr><td>Drzewa</td><td><code>START WITH … CONNECT BY PRIOR …</code> (zob. <a href="connect-by.html">CONNECT BY</a>)</td></tr>
+<tr><td>Zbiory</td><td><code>UNION [ALL]</code>, <code>INTERSECT [ALL]</code>, <code>MINUS</code> = <code>EXCEPT [ALL]</code> (oba działają w 21c)</td></tr>
+<tr><td>Długie LISTAGG</td><td><code>LISTAGG(x, ',' ON OVERFLOW TRUNCATE) WITHIN GROUP (ORDER BY x)</code> (powyżej 4000 bajtów inaczej ORA-01489); <code>LISTAGG(DISTINCT x, ',')</code> działa</td></tr>
+<tr><td>Sortowanie napisów</td><td>binarne: wielkie litery przed małymi, polskie znaki na końcu (<code>B, a, b, ą</code>)</td></tr>
 <tr><td><b>Nie ma w 21c</b></td><td><code>LIMIT</code>, <code>SELECT</code> bez <code>FROM</code>, <code>DROP TABLE IF EXISTS</code>, <code>GROUP BY</code> po aliasie, kilka krotek w jednym <code>VALUES</code>, <code>BOOLEAN</code>, <code>FILTER (WHERE …)</code>, <code>::typ</code></td></tr>
 </table>
 

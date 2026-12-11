@@ -39,19 +39,26 @@ bash lab.sh "Imię Nazwisko" <span class="hn">123456</span> <span class="hn">5</
 <span class="hk">SET</span> DEFINE OFF
 <span class="hk">SET</span> SQLBLANKLINES <span class="hk">ON</span>
 <span class="hk">SET</span> <span class="hk">NULL</span> <span class="hs">'(null)'</span>
+<span class="hk">SET</span> NUMWIDTH <span class="hn">15</span>
 <span class="hk">ALTER</span> <span class="hk">SESSION</span> <span class="hk">SET</span> NLS_DATE_FORMAT = <span class="hs">'YYYY-MM-DD'</span>;</code></pre>
 <p>Zapisz jako <code>~/klasowka/start.sql</code>. Potem <code>cd ~/klasowka</code>, <code>rlwrap -ir sqlplus</code> (albo samo <code>sqlplus</code>) i w środku <code>@start</code>.</p></details>
 
 <h3 id="sqlplus">Cykl pracy</h3>
 <pre><code>cd ~/klasowka
-./ora                     <span class="hc">-- hasło do Oracle</span></code></pre>
-<pre><code>@dane                     <span class="hc">-- raz: załaduj dane z Moodle'a (plik dane.sql)</span>
-<span class="hk">DESC</span> rejs                 <span class="hc">-- kolumny i typy tabeli</span>
-<span class="hk">SELECT</span> * <span class="hk">FROM</span> rejs;       <span class="hc">-- podejrzyj dane</span>
+./ora                     # hasło do Oracle</code></pre>
+<pre><code><span class="hc">-- raz: załaduj dane z Moodle'a (plik dane.sql)</span>
+@dane
+<span class="hc">-- kolumny i typy tabeli</span>
+<span class="hk">DESC</span> rejs
+<span class="hc">-- podejrzyj dane</span>
+<span class="hk">SELECT</span> * <span class="hk">FROM</span> rejs;
 
-@zad1                     <span class="hc">-- uruchom swoje rozwiązanie (po każdym zapisie w edytorze)</span>
-/                         <span class="hc">-- powtórz ostatnie zapytanie</span>
-@wszystkie                <span class="hc">-- wszystkie zadania po kolei</span>
+<span class="hc">-- uruchom swoje rozwiązanie (po każdym zapisie w edytorze)</span>
+@zad1
+<span class="hc">-- powtórz ostatnie zapytanie</span>
+/
+<span class="hc">-- wszystkie zadania po kolei</span>
+@wszystkie
 exit</code></pre>
 <ul>
 <li>Strzałka w górę przywołuje poprzednie polecenie, Ctrl+R szuka w historii (dzięki <code>rlwrap</code>).</li>
@@ -61,10 +68,12 @@ exit</code></pre>
 
 <h3 id="lab-testy">Testowanie na własnych przypadkach</h3>
 <p>Dane z treści są małe. Dopisz wiersze, które sprawdzą przypadek brzegowy, uruchom zadanie i <b>cofnij zmiany</b>:</p>
-<pre><code><span class="hk">INSERT</span> <span class="hk">INTO</span> statek <span class="hk">VALUES</span> (<span class="hs">'Pusty'</span>, <span class="hn">100</span>);     <span class="hc">-- statek bez rejsów</span>
+<pre><code><span class="hc">-- statek bez rejsów</span>
+<span class="hk">INSERT</span> <span class="hk">INTO</span> statek <span class="hk">VALUES</span> (<span class="hs">'Pusty'</span>, <span class="hn">100</span>);
 <span class="hk">INSERT</span> <span class="hk">INTO</span> manifest <span class="hk">VALUES</span> (<span class="hn">111</span>, <span class="hs">'x'</span>, <span class="hn">0</span>);
 @zad3
-<span class="hk">ROLLBACK</span>;                                      <span class="hc">-- dane wracają do stanu sprzed INSERT-ów</span></code></pre>
+<span class="hc">-- dane wracają do stanu sprzed INSERT-ów</span>
+<span class="hk">ROLLBACK</span>;</code></pre>
 <ul>
 <li>Do <code>COMMIT</code> zmiany widzi tylko Twoja sesja, a <code>ROLLBACK</code> je cofa. Uwaga: <code>exit</code> i każde <code>CREATE</code>/<code>DROP</code> robią COMMIT automatycznie.</li>
 <li>Przypadki warte sprawdzenia: pusta tabela (<code>DELETE FROM t;</code> … <code>ROLLBACK;</code>), NULL w kolumnie bez <code>NOT NULL</code>, remis, element bez dopasowań (zero), duplikaty.</li>
@@ -73,12 +82,14 @@ exit</code></pre>
 
 <h3 id="drop">Przeładowanie danych i DROP TABLE</h3>
 <p>Ponowne <code>@dane</code> na załadowanych tabelach daje <code>ORA-00955: name is already used</code> przy CREATE i <code>ORA-00001</code> (duplikat klucza) przy INSERT-ach. Najpierw usuń tabele:</p>
-<pre><code>@czysc                    <span class="hc">-- wszystkie tabele z konta</span>
+<pre><code><span class="hc">-- wszystkie tabele z konta</span>
+@czysc
 @dane</code></pre>
 <p>Ręcznie, tabela po tabeli (dzieci z kluczami obcymi albo <code>CASCADE CONSTRAINTS</code>):</p>
 <pre><code><span class="hk">DROP</span> <span class="hk">TABLE</span> manifest <span class="hk">CASCADE</span> <span class="hk">CONSTRAINTS</span>;
 <span class="hk">DROP</span> <span class="hk">TABLE</span> rejs <span class="hk">CASCADE</span> <span class="hk">CONSTRAINTS</span>;
-<span class="hk">SELECT</span> table_name <span class="hk">FROM</span> user_tables;    <span class="hc">-- co jeszcze zostało</span></code></pre>
+<span class="hc">-- co jeszcze zostało</span>
+<span class="hk">SELECT</span> table_name <span class="hk">FROM</span> user_tables;</code></pre>
 <p class="mut"><code>DROP TABLE IF EXISTS</code> nie działa w 21c. Brak tabeli → <code>ORA-00942</code>: niegroźne, sqlplus idzie dalej.</p>
 
 <h3 id="lab-oddawanie">Oddawanie</h3>
@@ -92,7 +103,11 @@ exit</code></pre>
 <table>
 <tr><th>Objaw</th><th>Co zrobić</th></tr>
 <tr><td>po <code>@zad1</code> widać numer linii (<code>2</code>, <code>3</code>…) i nic się nie dzieje</td><td>brak <code>;</code> na końcu pliku: wpisz <code>/</code> (wykonaj) albo <code>.</code> (porzuć) i dopisz <code>;</code></td></tr>
-<tr><td><code>@wszystkie</code> nic nie wypisuje przy jakimś zadaniu</td><td>j.w.: brak <code>;</code> albo pusty plik</td></tr>
+<tr><td><code>@wszystkie</code> nic nie wypisuje przy jakimś zadaniu</td><td>brak <code>;</code>, <b>komentarz po <code>;</code> w ostatniej linii</b>, albo pusty plik</td></tr>
+<tr><td><code>ORA-00933</code> wskazujące na <code>;</code>, a następne polecenie znika; <code>ROLLBACK; -- …</code> daje <code>ORA-02181</code> i <b>nie cofa</b></td><td>w sqlplus <code>;</code> musi być <b>ostatnim znakiem linii</b>. Komentarz pisz w osobnej linii nad poleceniem (sprawdzone w labie)</td></tr>
+<tr><td>wiersze wyniku rozjechane na kilka linii</td><td>za szeroka kolumna tekstowa (np. <code>VARCHAR2(1000)</code> z rekurencji): <code>COLUMN trasa FORMAT a60</code></td></tr>
+<tr><td>liczby jako <code>1.2346E+13</code></td><td><code>SET NUMWIDTH 15</code> (jest w <code>start.sql</code>)</td></tr>
+<tr><td><code>SP2-0042</code> w środku zapytania</td><td>linia zaczyna się od <code>#</code> (to komenda sqlplus); usuń albo przesuń</td></tr>
 <tr><td><code>Enter value for …</code></td><td><code>&amp;</code> w napisie, a nie ma <code>SET DEFINE OFF</code> (jest w <code>start.sql</code>)</td></tr>
 <tr><td><code>SP2-0734: unknown command beginning …</code> w środku zapytania</td><td>pusta linia w zapytaniu bez <code>SET SQLBLANKLINES ON</code> (jest w <code>start.sql</code>)</td></tr>
 <tr><td><code>SP2-0310: unable to open file</code></td><td>sqlplus uruchomiony z innego katalogu: <code>@~/klasowka/zad1</code> albo wyjdź i <code>cd ~/klasowka</code></td></tr>

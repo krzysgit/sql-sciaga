@@ -52,13 +52,13 @@
 <span class="hk">SELECT</span> <span class="hk">DISTINCT</span> a, b <span class="hk">FROM</span> path;</code></pre>
 <p class="mut">Wiersz, którego <code>(a, b)</code> powtarza się u przodka, dostaje <code>cykl = 1</code> i nie jest dalej rozwijany. Wiersze z cyklem też trafiają do wyniku, więc <code>DISTINCT</code>.</p>
 <h3 id="r-licznik">Bez CYCLE: licznik ≤ liczba wierzchołków</h3>
-<p>(bez <code>CYCLE</code>; poprawne, ale może być wolne)</p>
+<p>(bez <code>CYCLE</code>; poprawne, ale może być wolne). Warunek stopu jest w <code>ON</code>: ten sam warunek w <code>WHERE</code> daje w labowym 21.3 fałszywe <code>ORA-32044</code> (sprawdzone).</p>
 <pre data-t="rejsy-rek"><code><span class="hk">WITH</span> path (a, b, n) <span class="hk">AS</span> (
   <span class="hk">SELECT</span> skad, dokad, <span class="hn">1</span> <span class="hk">FROM</span> rejs
   <span class="hk">UNION</span> <span class="hk">ALL</span>
   <span class="hk">SELECT</span> p.a, r.dokad, p.n + <span class="hn">1</span>
   <span class="hk">FROM</span> path p <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.skad = p.b
-  <span class="hk">WHERE</span> p.n &lt; (<span class="hk">SELECT</span> <span class="hf">COUNT</span>(*) <span class="hk">FROM</span> port))
+                        <span class="hk">AND</span> p.n &lt; (<span class="hk">SELECT</span> <span class="hf">COUNT</span>(*) <span class="hk">FROM</span> port))  <span class="hc">-- w ON, nie w WHERE (21c)</span>
 <span class="hk">SELECT</span> <span class="hk">DISTINCT</span> a, b <span class="hk">FROM</span> path;</code></pre>
 
 <h3 id="r-odl">Najkrótsza odległość w grafie z cyklami</h3>

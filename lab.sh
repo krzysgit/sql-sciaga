@@ -34,6 +34,7 @@ SET FEEDBACK ON
 SET NULL '(null)'
 SET TAB OFF
 SET TRIMOUT ON
+SET NUMWIDTH 15
 ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY-MM-DD';
 PROMPT start.sql: gotowe. @plik = wykonaj plik, / = powtórz ostatnie, exit = wyjście
 EOF
@@ -45,7 +46,7 @@ EOF
     echo "PROMPT ===================== ZADANIE $i ====================="
     echo "@zad$i"
     echo "."
-    echo "PROMPT (jeśli wyżej nie ma wyniku ani błędu: w zad$i.sql brakuje ';' na końcu albo plik jest pusty)"
+    echo "PROMPT (jeśli wyżej nie ma wyniku ani błędu: w zad$i.sql brakuje ';' na końcu, po ';' jest komentarz albo plik jest pusty)"
   done
 } > wszystkie.sql
 

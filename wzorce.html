@@ -36,12 +36,15 @@
 <h3 id="w-fetch">Pierwsze n wierszy → FETCH FIRST n ROWS ONLY</h3>
 <pre data-t="rejsy"><code><span class="hk">SELECT</span> numer, koniec - poczatek czas <span class="hk">FROM</span> rejs
 <span class="hk">ORDER</span> <span class="hk">BY</span> czas <span class="hk">DESC</span>
-<span class="hk">FETCH</span> <span class="hk">FIRST</span> <span class="hn">3</span> <span class="hk">ROWS</span> <span class="hk">ONLY</span>;                 <span class="hc">-- ORDER BY przed FETCH</span></code></pre>
+<span class="hc">-- ORDER BY przed FETCH</span>
+<span class="hk">FETCH</span> <span class="hk">FIRST</span> <span class="hn">3</span> <span class="hk">ROWS</span> <span class="hk">ONLY</span>;</code></pre>
 <pre data-t="rejsy"><code><span class="hk">SELECT</span> numer <span class="hk">FROM</span> rejs <span class="hk">ORDER</span> <span class="hk">BY</span> numer
-<span class="hk">OFFSET</span> <span class="hn">2</span> <span class="hk">ROWS</span> <span class="hk">FETCH</span> <span class="hk">NEXT</span> <span class="hn">3</span> <span class="hk">ROWS</span> <span class="hk">ONLY</span>;    <span class="hc">-- pomiń 2, weź 3 (wiersze 3–5)</span></code></pre>
+<span class="hc">-- pomiń 2, weź 3 (wiersze 3–5)</span>
+<span class="hk">OFFSET</span> <span class="hn">2</span> <span class="hk">ROWS</span> <span class="hk">FETCH</span> <span class="hk">NEXT</span> <span class="hn">3</span> <span class="hk">ROWS</span> <span class="hk">ONLY</span>;</code></pre>
 <pre data-t="rejsy"><code><span class="hk">SELECT</span> numer, koniec - poczatek czas <span class="hk">FROM</span> rejs
 <span class="hk">ORDER</span> <span class="hk">BY</span> czas <span class="hk">DESC</span>
-<span class="hk">FETCH</span> <span class="hk">FIRST</span> <span class="hn">1</span> <span class="hk">ROWS</span> <span class="hk">WITH</span> <span class="hk">TIES</span>;            <span class="hc">-- + wszystkie remisujące z ostatnim</span></code></pre>
+<span class="hc">-- + wszystkie remisujące z ostatnim</span>
+<span class="hk">FETCH</span> <span class="hk">FIRST</span> <span class="hn">1</span> <span class="hk">ROWS</span> <span class="hk">WITH</span> <span class="hk">TIES</span>;</code></pre>
 <ul>
 <li>Bez <code>ORDER BY</code> „pierwsze” wiersze są losowe.</li>
 <li><code>ONLY</code> ucina remisy, więc do zadań typu „największy” używaj <code>WITH TIES</code> albo <code>= (SELECT MAX …)</code>.</li>

@@ -19,6 +19,7 @@
 <p class="mut">Teksty jak w Oracle 21c (w labie). Szukaj po numerze <code>ORA-…</code> (pole szukania na górze). Gwiazdka <code>*</code> pod linią w sqlplus pokazuje miejsce błędu, a <code>ERROR at line N</code> jego linię.</p>
 <table>
 <tr><th>Komunikat</th><th>Przyczyna</th><th>Poprawka</th></tr>
+<tr><td><code>ORA-00933: SQL command not properly ended</code> (komentarz po <code>;</code>)</td><td><code>SELECT …; -- komentarz</code>: w sqlplus 21 <code>;</code> działa tylko jako ostatni znak linii; następne polecenie też przepada</td><td>komentarz w osobnej linii nad poleceniem</td></tr>
 <tr><td><code>ORA-00933: SQL command not properly ended</code> (alias z AS)</td><td><code>FROM rejs AS r</code> albo <code>(SELECT …) AS x</code></td><td>alias tabeli bez <code>AS</code>: <code>FROM rejs r</code> (w kolumnach <code>AS</code> wolno)</td></tr>
 <tr><td><code>ORA-00933: SQL command not properly ended</code> (LIMIT)</td><td><code>LIMIT</code> nie istnieje w Oracle</td><td><code>FETCH FIRST 5 ROWS ONLY</code></td></tr>
 <tr><td><code>ORA-00937: not a single-group group function</code></td><td>agregat i zwykła kolumna bez <code>GROUP BY</code></td><td>dopisz <code>GROUP BY statek</code></td></tr>
@@ -38,7 +39,13 @@
 <tr><td><code>ORA-00942: table or view does not exist</code></td><td>brak tabeli / literówka / dane niezaładowane</td><td><code>SELECT table_name FROM user_tables;</code></td></tr>
 <tr><td><code>ORA-32039: recursive WITH clause must have column alias list</code></td><td><code>WITH t AS (… UNION ALL … FROM t)</code></td><td><code>WITH t(x, y) AS</code></td></tr>
 <tr><td><code>ORA-32040: recursive WITH clause must use a UNION ALL operation</code></td><td><code>UNION</code> w rekurencji</td><td><code>UNION ALL</code></td></tr>
-<tr><td><code>ORA-32044: cycle detected while executing recursive WITH query</code></td><td>rekurencja wraca do tego samego wiersza</td><td>warunek stopu albo <code>CYCLE</code>, zob. <a href="rekurencja-przyklady.html#rek-cykl">cykle</a></td></tr>
+<tr><td><code>ORA-32044: cycle detected while executing recursive WITH query</code></td><td>rekurencja wraca do tego samego wiersza, <b>albo</b> (21.3, fałszywy alarm) krok ma <code>JOIN … ON</code> i <code>WHERE</code></td><td>warunek kroku przenieś do <code>ON</code>; warunek stopu albo <code>CYCLE</code>, zob. <a href="rekurencja-przyklady.html#rek-cykl">cykle</a></td></tr>
+<tr><td><code>ORA-32042: recursive WITH clause must reference itself directly in one of the UNION ALL branches</code></td><td>podzapytanie do t w kroku (np. <code>WHERE n &lt; (SELECT MAX(n) FROM t)</code>)</td><td>t tylko raz, w FROM/JOIN kroku</td></tr>
+<tr><td><code>ORA-32041: UNION ALL operation in recursive WITH clause must have only two branches</code></td><td>trzy części w rekurencji</td><td>połącz dwa kroki w jeden (np. <code>JOIN … ON a OR b</code>) albo start w podzapytaniu</td></tr>
+<tr><td><code>ORA-01489: result of string concatenation is too long</code></td><td><code>LISTAGG</code> / sklejanie dłuższe niż 4000 bajtów</td><td><code>LISTAGG(x, ',' ON OVERFLOW TRUNCATE) WITHIN GROUP (…)</code></td></tr>
+<tr><td><code>ORA-02181: invalid option to ROLLBACK WORK</code></td><td><code>ROLLBACK; -- komentarz</code>; ROLLBACK się <b>nie wykonał</b></td><td>komentarz w osobnej linii</td></tr>
+<tr><td><code>ORA-00905: missing keyword</code></td><td><code>WITH RECURSIVE</code> (tego słowa w Oracle nie ma); też brak <code>THEN</code>/<code>END</code> w CASE</td><td><code>WITH t(a, b) AS</code></td></tr>
+<tr><td><code>SP2-0552: Bind variable … not declared</code></td><td><code>x::typ</code> albo <code>:</code> w zapytaniu</td><td><code>CAST(x AS typ)</code></td></tr>
 <tr><td>zapytanie wisi / nie kończy się</td><td>rekurencja z licznikiem w wierszu bez warunku stopu, albo wykładniczo wiele ścieżek</td><td>Ctrl+C; <a href="rekurencja-przyklady.html#rek-cykl">CYCLE / licznik ≤ liczba wierzchołków</a></td></tr>
 <tr><td><code>ORA-32486: unsupported operation in recursive branch of recursive WITH clause</code></td><td><code>MAX/COUNT/DISTINCT/GROUP BY</code> w kroku rekurencji</td><td>agreguj dopiero w końcowym SELECT</td></tr>
 <tr><td>sqlplus: <code>Enter value for …</code></td><td><code>&amp;</code> w napisie</td><td><code>SET DEFINE OFF</code></td></tr>

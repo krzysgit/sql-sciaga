@@ -48,7 +48,8 @@
 
 <h3 id="n-nullif">Odwrotnie: NULLIF (np. dzielenie przez zero)</h3>
 <pre data-t="rejsy"><code><span class="hk">SELECT</span> numer, <span class="hn">100</span> * (koniec - poczatek) / <span class="hf">NULLIF</span>(poczatek, <span class="hn">0</span>) procent
-<span class="hk">FROM</span> rejs;                                         <span class="hc">-- poczatek = 0 → NULL zamiast błędu</span></code></pre>
+<span class="hc">-- poczatek = 0 → NULL zamiast błędu</span>
+<span class="hk">FROM</span> rejs;</code></pre>
 <p><code>NULLIF(a, b)</code> = NULL, gdy <code>a = b</code>, w przeciwnym razie <code>a</code>.</p>
 
 <h3 id="n-agregaty">Agregaty i NULL</h3>

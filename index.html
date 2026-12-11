@@ -23,11 +23,13 @@
 <pre><code>wget https://krzysgit.github.io/sql-sciaga/lab.sh
 bash lab.sh "Imię Nazwisko" <span class="hn">123456</span> <span class="hn">5</span>
 cd ~/klasowka &amp;&amp; ./ora        # hasło do Oracle</code></pre>
-<pre><code>@dane        <span class="hc">-- załaduj dane (plik z Moodle'a)</span>
-@zad1        <span class="hc">-- uruchom rozwiązanie po każdym zapisie</span>
-/            <span class="hc">-- powtórz ostatnie</span>
-@wszystkie   <span class="hc">-- wszystko przed oddaniem</span></code></pre>
-<p>Plik = jedno zapytanie zakończone <code>;</code>, z nagłówkiem. <a href="srodowisko.html">szczegóły →</a></p></div>
+<table>
+<tr><td><code>@dane</code></td><td>załaduj dane (plik z Moodle'a)</td></tr>
+<tr><td><code>@zad1</code></td><td>uruchom rozwiązanie po każdym zapisie</td></tr>
+<tr><td><code>/</code></td><td>powtórz ostatnie</td></tr>
+<tr><td><code>@wszystkie</code></td><td>wszystko przed oddaniem</td></tr>
+</table>
+<p>Plik = jedno zapytanie zakończone <code>;</code>, z nagłówkiem. <b><code>;</code> musi być ostatnim znakiem linii</b>: <code>…; -- komentarz</code> daje ORA-00933. <a href="srodowisko.html">szczegóły →</a></p></div>
 
 <div class="k"><h3 id="e-21c">Oracle 21c: inaczej niż wszędzie</h3>
 <table>
@@ -97,7 +99,7 @@ cd ~/klasowka &amp;&amp; ./ora        # hasło do Oracle</code></pre>
   <span class="hk">UNION</span> <span class="hk">ALL</span>                          <span class="hc">-- tylko UNION ALL</span>
   <span class="hk">SELECT</span> r.dokad, t.n + <span class="hn">1</span>            <span class="hc">-- krok: t raz, w FROM/JOIN</span>
   <span class="hk">FROM</span> t <span class="hk">JOIN</span> rejs r <span class="hk">ON</span> r.skad = t.port
-  <span class="hk">WHERE</span> t.n &lt; <span class="hn">10</span>                     <span class="hc">-- warunek stopu</span>
+                    <span class="hk">AND</span> t.n &lt; <span class="hn">10</span>     <span class="hc">-- warunek stopu: w ON (21c!)</span>
 )
 <span class="hk">CYCLE</span> port <span class="hk">SET</span> cykl <span class="hk">TO</span> <span class="hn">1</span> <span class="hk">DEFAULT</span> <span class="hn">0</span>  <span class="hc">-- albo CYCLE: nie wracaj do odwiedzonych</span>
 <span class="hk">SELECT</span> <span class="hk">DISTINCT</span> port <span class="hk">FROM</span> t;</code></pre>
