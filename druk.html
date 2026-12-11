@@ -96,6 +96,7 @@ button{cursor:pointer}
 <li><b>Przeczytaj schemat:</b> klucze, <code>NOT NULL</code>, które kolumny mogą być NULL. Wypisz sobie, czego nie gwarantuje (np. rejs bez manifestu, gracz bez wyzwań).</li>
 <li><b>Jeden plik = jedno zapytanie</b>, zakończone <code>;</code>. Bez pustych linii w środku zapytania (sqlplus je ucina), bez <code>DROP</code>/<code>CREATE</code> w oddawanym pliku.</li>
 </ol>
+<div class="box bad"><b>W labie (konto <code>students</code>) jest Oracle 21c.</b> Działa: <code>FETCH FIRST … ROWS ONLY / WITH TIES</code>, rekurencyjne <code>WITH</code> + <code>CYCLE</code>, <code>CONNECT BY</code>, funkcje okna. <b>Nie działa</b> (to jest dopiero w 23): <code>SELECT 1</code> bez <code>FROM dual</code>, <code>DROP TABLE IF EXISTS</code>, <code>GROUP BY</code> po aliasie z SELECT, kilka krotek w jednym <code>VALUES</code>, typ <code>BOOLEAN</code>. <code>AS</code> przy aliasie tabeli i <code>LIMIT</code> dają <code>ORA-00933</code>.</div>
 <div class="box">Punktacja: 4 pkt poprawność na <b>dowolnych</b> danych zgodnych ze schematem, 1 pkt elegancja/efektywność. Dane przykładowe są małe i nie łapią przypadków brzegowych. Przed oddaniem przejdź <a href="#triki">listę kontrolną</a>.</div>
 
 <!-- ================================================================ -->
@@ -144,7 +145,7 @@ DROP TABLE rejs CASCADE CONSTRAINTS;
 DROP TABLE statek CASCADE CONSTRAINTS;
 DROP TABLE port CASCADE CONSTRAINTS;
 PURGE RECYCLEBIN;   -- opcjonalnie: sprząta kosz</pre>
-<p class="mut">Nie ma tabeli → <code>ORA-00942: table or view does not exist</code>; to niegroźne, sqlplus idzie dalej. <code>DROP TABLE IF EXISTS</code> działa dopiero od Oracle 23, w labie może nie działać.</p>
+<p class="mut">Nie ma tabeli → <code>ORA-00942: table or view does not exist</code>; to niegroźne, sqlplus idzie dalej. <code>DROP TABLE IF EXISTS</code> działa dopiero od Oracle 23, w labie (21c) nie.</p>
 <pre>-- wygeneruj DROP-y dla wszystkich swoich tabel i skopiuj wynik:
 SELECT 'DROP TABLE ' || table_name || ' CASCADE CONSTRAINTS;'
 FROM user_tables;</pre></div>
@@ -179,7 +180,7 @@ SET search_path TO klas;
 
 <!-- ================================================================ -->
 <h2 id="bledy">2. Najczęstsze błędy i ich komunikaty</h2>
-<p class="mut">Komunikaty z Oracle 23. Starszy Oracle (w labie pewnie 19c) ma czasem inny tekst przy tym samym kodzie, a w dwóch pierwszych wierszach zamiast nowych kodów daje <code>ORA-00933: SQL command not properly ended</code>. Szukaj po numerze.</p>
+<p class="mut">Komunikaty z Oracle 23. Oracle w labie to <b>21c</b>: ma czasem inny tekst przy tym samym kodzie, a w dwóch pierwszych wierszach zamiast nowych kodów daje <code>ORA-00933: SQL command not properly ended</code>. Szukaj po numerze.</p>
 <table>
 <tr><th>Komunikat</th><th>Przyczyna</th><th>Poprawka</th></tr>
 <tr><td><code>ORA-03048 … 'AS'</code> / <code>ORA-00933</code></td><td><code>FROM rejs AS r</code> albo <code>(SELECT …) AS x</code></td><td>alias tabeli bez <code>AS</code>: <code>FROM rejs r</code> (w kolumnach <code>AS</code> wolno)</td></tr>
@@ -217,7 +218,7 @@ SET search_path TO klas;
 <table>
 <tr><th>Co</th><th>Oracle</th><th>Postgres</th></tr>
 <tr><td>Rekurencja</td><td><code>WITH t(a, b) AS</code> (lista kolumn obowiązkowa), tylko <code>UNION ALL</code></td><td><code>WITH RECURSIVE t(a, b) AS</code>; <code>UNION</code> wolno (usuwa duplikaty, chroni przed cyklami)</td></tr>
-<tr><td>SELECT bez tabeli</td><td><code>SELECT 1 FROM dual</code> (bez FROM dopiero od 23)</td><td><code>SELECT 1</code></td></tr>
+<tr><td>SELECT bez tabeli</td><td><code>SELECT 1 FROM dual</code> (bez FROM dopiero od 23, w labie 21c nie)</td><td><code>SELECT 1</code></td></tr>
 <tr><td>Alias tabeli</td><td><code>FROM rejs r</code>, bez AS</td><td>oba</td></tr>
 <tr><td>Alias podzapytania</td><td>opcjonalny</td><td>obowiązkowy przed PG 16: <code>FROM (SELECT …) x</code> (pisz zawsze)</td></tr>
 <tr><td>Dzielenie</td><td><code>5/2 = 2.5</code></td><td><code>5/2 = 2</code> (całkowite!) → <code>5.0/2</code>, <code>x * 1.0 / y</code></td></tr>
