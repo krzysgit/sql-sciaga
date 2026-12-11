@@ -1108,6 +1108,77 @@ r <span class="hk">AS</span> (<span class="hk">SELECT</span> receiver, <span cla
 <span class="hk">SELECT</span> p.name, <span class="hf">COALESCE</span>(<span class="hf">MAX</span>(r.len), <span class="hn">0</span>) najdluzszy
 <span class="hk">FROM</span> Player p <span class="hk">LEFT</span> <span class="hk">JOIN</span> r <span class="hk">ON</span> r.receiver = p.name
 <span class="hk">GROUP</span> <span class="hk">BY</span> p.name;</code></pre></details>
+<details class="noprint"><summary>Moje rozwiązania 1–5 <span class="tag">testy: wszystkie 17/17</span></summary>
+<b>1</b><pre><code><span class="hc">-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 1</span>
+<span class="hc">-- Baza: Oracle</span>
+
+<span class="hk">with</span> jak_dlugo <span class="hk">as</span> (
+    <span class="hk">select</span> receiver, <span class="hf">avg</span>(solved - received) + <span class="hn">1</span> czas
+    <span class="hk">from</span> Challenge
+    <span class="hk">where</span> solved <span class="hk">is</span> <span class="hk">not</span> <span class="hk">NULL</span>
+    <span class="hk">group</span> <span class="hk">by</span> receiver
+)
+<span class="hk">select</span> p.name, jd.czas
+<span class="hk">from</span> Player p <span class="hk">left</span> <span class="hk">join</span> jak_dlugo jd <span class="hk">on</span>
+p.name = jd.receiver;</code></pre>
+<b>2</b><pre><code><span class="hc">-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 2</span>
+<span class="hc">-- Baza: Oracle</span>
+
+<span class="hk">with</span> choc_raz <span class="hk">as</span> (
+    <span class="hk">select</span> puzzle, <span class="hf">min</span>(solved - received + <span class="hn">1</span>) czas
+    <span class="hk">from</span> Challenge 
+    <span class="hk">where</span> solved <span class="hk">is</span> <span class="hk">not</span> <span class="hk">NULL</span>
+    <span class="hk">group</span> <span class="hk">by</span> puzzle
+)
+<span class="hk">select</span> puzzle <span class="hk">from</span> choc_raz
+<span class="hk">where</span> czas = (<span class="hk">select</span> <span class="hf">max</span>(czas) <span class="hk">from</span> choc_raz);</code></pre>
+<b>3</b><pre><code><span class="hc">-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 3</span>
+<span class="hc">-- Baza: Oracle</span>
+
+<span class="hk">SELECT</span> z.id
+<span class="hk">FROM</span> Puzzle z
+<span class="hk">LEFT</span> <span class="hk">JOIN</span> Challenge c <span class="hk">ON</span> c.puzzle = z.id <span class="hk">AND</span> c.solved <span class="hk">IS</span> <span class="hk">NOT</span> <span class="hk">NULL</span>
+<span class="hk">GROUP</span> <span class="hk">BY</span> z.id
+<span class="hk">HAVING</span> <span class="hf">COUNT</span>(<span class="hk">DISTINCT</span> c.receiver) = (<span class="hk">SELECT</span> <span class="hf">COUNT</span>(*) <span class="hk">FROM</span> Player) - <span class="hn">1</span>;</code></pre>
+<b>4</b><pre><code><span class="hc">-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 4</span>
+<span class="hc">-- Baza: Oracle</span>
+
+<span class="hk">with</span> dlugosci_sciezek (puzzle, sender, depth) <span class="hk">as</span> (
+    <span class="hk">select</span> puzzle , sender , <span class="hn">1</span> <span class="hk">from</span> Challenge
+    <span class="hk">union</span> <span class="hk">All</span>
+    <span class="hk">select</span> d.puzzle, c.sender, d.depth + <span class="hn">1</span>
+    <span class="hk">from</span> 
+    dlugosci_sciezek d <span class="hk">join</span> Challenge c <span class="hk">on</span>
+    d.sender = c.receiver <span class="hk">and</span>
+    d.puzzle = c.puzzle 
+)
+<span class="hk">select</span> <span class="hf">max</span>(depth) <span class="hk">from</span> dlugosci_sciezek;</code></pre>
+<b>5</b><pre><code><span class="hc">-- Imię Nazwisko, nr indeksu, grupa lab. 8, zadanie 5</span>
+<span class="hc">-- Baza: Oracle</span>
+
+<span class="hk">with</span> dobre_dni <span class="hk">as</span> (
+    <span class="hk">select</span> receiver osoba, received dzien <span class="hk">from</span> Challenge
+    <span class="hk">group</span> <span class="hk">by</span> receiver, received
+    <span class="hk">HAVING</span> <span class="hf">max</span>(solved - received) = <span class="hn">0</span>
+    <span class="hk">and</span> <span class="hf">count</span>(<span class="hk">case</span> <span class="hk">when</span> solved <span class="hk">is</span> <span class="hk">null</span> <span class="hk">then</span> <span class="hn">1</span> <span class="hk">end</span>) = <span class="hn">0</span> 
+),
+poczatki_dni (osoba, dzien, depth) <span class="hk">as</span> (
+    <span class="hk">select</span> osoba, dzien ,<span class="hn">1</span> <span class="hk">from</span> 
+    dobre_dni d <span class="hk">where</span> <span class="hk">not</span> <span class="hk">exists</span> (
+        <span class="hk">select</span> <span class="hn">1</span> <span class="hk">from</span> dobre_dni d2 
+        <span class="hk">where</span> d2.dzien + <span class="hn">1</span> = d.dzien <span class="hk">and</span> d.osoba = d2.osoba
+    )
+    <span class="hk">union</span> <span class="hk">All</span>
+    <span class="hk">select</span> pd.osoba, dd.dzien, depth + <span class="hn">1</span>
+    <span class="hk">from</span> poczatki_dni pd  <span class="hk">join</span> dobre_dni dd <span class="hk">on</span> 
+    pd.osoba  = dd.osoba <span class="hk">and</span> 
+    pd.dzien + <span class="hn">1</span> = dd.dzien 
+)
+<span class="hk">select</span> p.name , <span class="hf">coalesce</span>(<span class="hf">max</span>(depth), <span class="hn">0</span>)
+<span class="hk">from</span> Player p <span class="hk">left</span> <span class="hk">join</span> poczatki_dni <span class="hk">on</span>
+p.name = osoba
+<span class="hk">group</span> <span class="hk">by</span> p.name;</code></pre>
+</details>
 
 <h2 id="inserty">Dane → INSERT</h2>
 
