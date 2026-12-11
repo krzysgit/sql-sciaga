@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="style.css"></head>
 <body><div class="uklad"><main>
 <h1>SQL — ściąga na klasówkę</h1>
-<p><b>Spis treści</b></p><table><tr><td>Na start (pierwsze 5 minut)</td><td>str. 1</td></tr><tr><td>Środowisko w labie: gdzie piszesz, jak uruchamiasz i testujesz</td><td>str. 1</td></tr><tr><td>Błędy i komunikaty</td><td>str. 4</td></tr><tr><td>Zły wynik: objaw → przyczyna → poprawka</td><td>str. 5</td></tr><tr><td>Składnia Oracle 21c na skróty</td><td>str. 7</td></tr><tr><td>NULL-e: skąd się biorą i jak je obsłużyć</td><td>str. 7</td></tr><tr><td>Wzorce: złączenia i agregacja</td><td>str. 9</td></tr><tr><td>Wzorce: funkcje okna</td><td>str. 11</td></tr><tr><td>Rekurencja: składnia i lista kontrolna</td><td>str. 12</td></tr><tr><td>Rekurencja: przykłady</td><td>str. 12</td></tr><tr><td>CONNECT BY (tylko Oracle)</td><td>str. 14</td></tr><tr><td>Z labów i mikroprojektów</td><td>str. 14</td></tr><tr><td>Lista kontrolna i triki</td><td>str. 15</td></tr><tr><td>Klasówka 2023/24 (rejsy)</td><td>str. 16</td></tr><tr><td>Klasówka 2024/25 (firmy)</td><td>str. 17</td></tr><tr><td>Klasówka 2025/26 (gry i zagadki)</td><td>str. 19</td></tr><tr><td>Dane → INSERT</td><td>str. 21</td></tr></table>
+<p><b>Spis treści</b></p><table><tr><td>Na start (pierwsze 5 minut)</td><td>str. 1</td></tr><tr><td>Środowisko w labie: gdzie piszesz, jak uruchamiasz i testujesz</td><td>str. 1</td></tr><tr><td>Błędy i komunikaty</td><td>str. 4</td></tr><tr><td>Zły wynik: objaw → przyczyna → poprawka</td><td>str. 5</td></tr><tr><td>Składnia Oracle 21c na skróty</td><td>str. 7</td></tr><tr><td>NULL-e: skąd się biorą i jak je obsłużyć</td><td>str. 7</td></tr><tr><td>Wzorce: złączenia i agregacja</td><td>str. 9</td></tr><tr><td>Podzapytania skorelowane: EXISTS, NOT EXISTS, licznik dla każdego wiersza</td><td>str. 11</td></tr><tr><td>Wzorce: funkcje okna</td><td>str. 12</td></tr><tr><td>Rekurencja: składnia i lista kontrolna</td><td>str. 13</td></tr><tr><td>Rekurencja: przykłady</td><td>str. 13</td></tr><tr><td>CONNECT BY (tylko Oracle)</td><td>str. 15</td></tr><tr><td>Z labów i mikroprojektów</td><td>str. 15</td></tr><tr><td>Lista kontrolna i triki</td><td>str. 16</td></tr><tr><td>Klasówka 2023/24 (rejsy)</td><td>str. 17</td></tr><tr><td>Klasówka 2024/25 (firmy)</td><td>str. 19</td></tr><tr><td>Klasówka 2025/26 (gry i zagadki)</td><td>str. 21</td></tr><tr><td>Dane → INSERT</td><td>str. 23</td></tr></table>
 <h2 id="start">Na start (pierwsze 5 minut)</h2>
 
 <ol>
@@ -397,6 +397,65 @@ exit</code></pre>
 <pre data-t="rejsy"><code><span class="hk">SELECT</span> statek, numer, dokad <span class="hk">FROM</span> rejs r
 <span class="hk">WHERE</span> poczatek = (<span class="hk">SELECT</span> <span class="hf">MAX</span>(poczatek) <span class="hk">FROM</span> rejs r2 <span class="hk">WHERE</span> r2.statek = r.statek);</code></pre>
 
+<h2 id="podzapytania">Podzapytania skorelowane: EXISTS, NOT EXISTS, licznik dla każdego wiersza</h2>
+
+<div class="box"><b>Skorelowane</b> = podzapytanie odwołuje się do kolumny z zapytania zewnętrznego (np. <code>s.nazwa</code>). Liczy się je <b>osobno dla każdego wiersza</b> zewnętrznego: „dla tego statku sprawdź / policz …”.</div>
+
+<h3 id="p-exists">EXISTS: czy istnieje choć jeden</h3>
+<pre data-t="rejsy"><code><span class="hc">-- statki, które choć raz wypłynęły z Kronos</span>
+<span class="hk">SELECT</span> s.nazwa
+<span class="hk">FROM</span> statek s
+<span class="hk">WHERE</span> <span class="hk">EXISTS</span> (<span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> rejs r
+              <span class="hk">WHERE</span> r.statek = s.nazwa          <span class="hc">-- korelacja: wiersz zewnętrzny</span>
+                <span class="hk">AND</span> r.skad = <span class="hs">'Kronos'</span>);</code></pre>
+<p class="mut">W środku EXISTS liczy się tylko to, czy są wiersze; <code>SELECT 1</code> to konwencja. W przeciwieństwie do JOIN nie powiela wierszy (nie trzeba <code>DISTINCT</code>).</p>
+
+<h3 id="p-notexists">NOT EXISTS: nie ma żadnego</h3>
+<pre data-t="rejsy"><code><span class="hc">-- porty, z których nic nie wypłynęło</span>
+<span class="hk">SELECT</span> p.nazwa
+<span class="hk">FROM</span> port p
+<span class="hk">WHERE</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (<span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> rejs r <span class="hk">WHERE</span> r.skad = p.nazwa);</code></pre>
+<pre data-t="rejsy"><code><span class="hc">-- „nie ma lepszego” = maksimum: ostatni rejs każdego statku</span>
+<span class="hk">SELECT</span> r.statek, r.numer, r.dokad
+<span class="hk">FROM</span> rejs r
+<span class="hk">WHERE</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (<span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> rejs r2
+                  <span class="hk">WHERE</span> r2.statek = r.statek <span class="hk">AND</span> r2.poczatek &gt; r.poczatek);</code></pre>
+<p class="mut">„Dla wszystkich” to dwa zagnieżdżone NOT EXISTS: zob. <a href="#">dzielenie relacji</a>. Zamiast <code>NOT IN</code> zawsze bezpieczniej <code>NOT EXISTS</code> (NULL-e).</p>
+
+<h3 id="p-licznik">Licznik / suma dla każdego wiersza (podzapytanie w SELECT)</h3>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> s.nazwa,
+       (<span class="hk">SELECT</span> <span class="hf">COUNT</span>(*) <span class="hk">FROM</span> rejs r <span class="hk">WHERE</span> r.statek = s.nazwa) ile_rejsow,      <span class="hc">-- brak: 0</span>
+       (<span class="hk">SELECT</span> <span class="hf">SUM</span>(m.ilosc) <span class="hk">FROM</span> rejs r <span class="hk">JOIN</span> manifest m <span class="hk">ON</span> m.rejs = r.numer
+        <span class="hk">WHERE</span> r.statek = s.nazwa) masa                                         <span class="hc">-- brak: NULL</span>
+<span class="hk">FROM</span> statek s;</code></pre>
+<ul>
+<li>Każdy statek jest w wyniku (nie potrzeba LEFT JOIN ani GROUP BY), a <code>COUNT</code> z niczego daje 0. <code>SUM</code> z niczego daje NULL: <code>COALESCE((SELECT SUM …), 0)</code>.</li>
+<li>Podzapytanie w SELECT musi zwrócić <b>co najwyżej jeden wiersz i jedną kolumnę</b> (inaczej <code>ORA-01427</code>); zero wierszy daje NULL.</li>
+<li>Kilka liczników z tej samej tabeli? Lepiej jeden LEFT JOIN + GROUP BY niż kilka podzapytań (elegancja/efektywność).</li>
+</ul>
+
+<h3 id="p-where">Warunek na licznik / średnią dla każdego wiersza (podzapytanie w WHERE)</h3>
+<pre data-t="rejsy"><code><span class="hc">-- rejsy, które wiozły więcej niż 1 towar</span>
+<span class="hk">SELECT</span> r.numer
+<span class="hk">FROM</span> rejs r
+<span class="hk">WHERE</span> (<span class="hk">SELECT</span> <span class="hf">COUNT</span>(*) <span class="hk">FROM</span> manifest m <span class="hk">WHERE</span> m.rejs = r.numer) &gt; <span class="hn">1</span>;</code></pre>
+<pre data-t="rejsy"><code><span class="hc">-- rejsy dłuższe niż średni rejs tego samego statku</span>
+<span class="hk">SELECT</span> r.numer, r.statek, r.koniec - r.poczatek czas
+<span class="hk">FROM</span> rejs r
+<span class="hk">WHERE</span> r.koniec - r.poczatek &gt; (<span class="hk">SELECT</span> <span class="hf">AVG</span>(r2.koniec - r2.poczatek)
+                               <span class="hk">FROM</span> rejs r2 <span class="hk">WHERE</span> r2.statek = r.statek);</code></pre>
+<p class="mut">To samo funkcją okna (jedno przejście): <code>AVG(koniec - poczatek) OVER (PARTITION BY statek)</code> w podzapytaniu i filtr piętro wyżej, zob. <a href="#">funkcje okna</a>.</p>
+
+<h3 id="p-pulapki">Pułapki</h3>
+<table>
+<tr><th>Pułapka</th><th>Co się dzieje</th><th>Poprawka</th></tr>
+<tr><td>brak aliasu przy korelacji: <code>WHERE statek = nazwa</code></td><td>Oracle szuka kolumny najpierw w tabeli <b>wewnętrznej</b>; jeśli ona też ma taką kolumnę, warunek porównuje wiersz sam ze sobą i korelacji nie ma</td><td>zawsze aliasy po obu stronach: <code>r2.statek = r.statek</code></td></tr>
+<tr><td>ten sam alias wewnątrz i na zewnątrz (<code>rejs r</code> … <code>rejs r</code>)</td><td>wewnętrzny zasłania zewnętrzny</td><td>inne aliasy: <code>r</code> i <code>r2</code></td></tr>
+<tr><td><code>= (SELECT …)</code> zwraca kilka wierszy</td><td><code>ORA-01427</code></td><td>agregat w podzapytaniu, warunek korelacji albo <code>IN</code>/<code>EXISTS</code></td></tr>
+<tr><td><code>NOT IN (SELECT kol …)</code></td><td>NULL w <code>kol</code> → pusty wynik</td><td><code>NOT EXISTS</code></td></tr>
+<tr><td>podzapytanie w pętli na dużych danych</td><td>liczy się raz na wiersz (może być wolne)</td><td>na klasówce zwykle OK; elegancko: JOIN + GROUP BY albo funkcja okna</td></tr>
+</table>
+
 <h2 id="okna">Wzorce: funkcje okna</h2>
 
 <p class="mut">Składnia: <code>f(…) OVER (PARTITION BY grupa ORDER BY kolejność [ROWS BETWEEN …])</code>. Liczy się po WHERE/GROUP BY, przed ORDER BY; nie wolno jej używać w WHERE, więc filtrujesz piętro wyżej.</p>
@@ -615,6 +674,20 @@ g <span class="hk">AS</span> (<span class="hk">SELECT</span> receiver, dzien,
 <li><b>Elegancja (1 pkt):</b> funkcje okna zamiast skorelowanych podzapytań w pętli; sensowne nazwy CTE; brak zbędnych JOIN-ów; jedno przejście zamiast kilku identycznych CTE.</li>
 <li><b>Przy rekurencji</b> przenoś w wierszu wszystko, czego potrzebuje następny krok, zamiast dołączać tabelę ponownie podzapytaniem (Oracle potrafi wtedy zgłosić fałszywy cykl, ORA-32044).</li>
 </ul>
+<details open><summary>Wzorcowe 4, wersja szybsza (start tylko z końców ciągów, NOT EXISTS)</summary><pre><code><span class="hc">-- 2025/26 zad. 4, wersja szybsza (Oracle)</span>
+<span class="hc">-- Idziemy od KOŃCA ciągu wstecz. Start tylko z wyzwań, których adresat nie przekazał</span>
+<span class="hc">-- tej zagadki dalej (NOT EXISTS), bo ciąg zaczęty w środku jest zawsze krótszy niż</span>
+<span class="hc">-- ten sam ciąg liczony od końca. Krok: kto wysłał tę zagadkę obecnemu nadawcy.</span>
+<span class="hc">-- Złożoność w najgorszym razie ta sama (wszystkie ścieżki), ale dużo mniej wierszy.</span>
+<span class="hk">WITH</span> ciagi (puzzle, gracz, dlugosc) <span class="hk">AS</span> (
+  <span class="hk">SELECT</span> c.puzzle, c.sender, <span class="hn">1</span>
+  <span class="hk">FROM</span> Challenge c
+  <span class="hk">WHERE</span> <span class="hk">NOT</span> <span class="hk">EXISTS</span> (<span class="hk">SELECT</span> <span class="hn">1</span> <span class="hk">FROM</span> Challenge n
+                    <span class="hk">WHERE</span> n.puzzle = c.puzzle <span class="hk">AND</span> n.sender = c.receiver)
+  <span class="hk">UNION</span> <span class="hk">ALL</span>
+  <span class="hk">SELECT</span> d.puzzle, c.sender, d.dlugosc + <span class="hn">1</span>
+  <span class="hk">FROM</span> ciagi d <span class="hk">JOIN</span> Challenge c <span class="hk">ON</span> c.puzzle = d.puzzle <span class="hk">AND</span> c.receiver = d.gracz)
+<span class="hk">SELECT</span> <span class="hf">COALESCE</span>(<span class="hf">MAX</span>(dlugosc), <span class="hn">0</span>) najdluzszy <span class="hk">FROM</span> ciagi;</code></pre></details>
 
 <h2 id="k2324">Klasówka 2023/24 (rejsy)</h2>
 
