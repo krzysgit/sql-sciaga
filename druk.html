@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="style.css"></head>
 <body><div class="uklad"><main>
 <h1>SQL — ściąga na klasówkę</h1>
-<p><b>Spis treści</b></p><table><tr><td>Na start (pierwsze 5 minut)</td><td>str. 1</td></tr><tr><td>Środowisko w labie: gdzie piszesz, jak uruchamiasz i testujesz</td><td>str. 1</td></tr><tr><td>Błędy i komunikaty</td><td>str. 4</td></tr><tr><td>Zły wynik: objaw → przyczyna → poprawka</td><td>str. 5</td></tr><tr><td>Składnia Oracle 21c na skróty</td><td>str. 7</td></tr><tr><td>NULL-e: skąd się biorą i jak je obsłużyć</td><td>str. 7</td></tr><tr><td>Wzorce: złączenia i agregacja</td><td>str. 9</td></tr><tr><td>Podzapytania skorelowane: EXISTS, NOT EXISTS, licznik dla każdego wiersza</td><td>str. 11</td></tr><tr><td>Wzorce: funkcje okna</td><td>str. 12</td></tr><tr><td>Rekurencja: składnia i lista kontrolna</td><td>str. 13</td></tr><tr><td>Rekurencja: przykłady</td><td>str. 13</td></tr><tr><td>CONNECT BY (tylko Oracle)</td><td>str. 15</td></tr><tr><td>Z labów i mikroprojektów</td><td>str. 15</td></tr><tr><td>Lista kontrolna i triki</td><td>str. 16</td></tr><tr><td>Klasówka 2023/24 (rejsy)</td><td>str. 17</td></tr><tr><td>Klasówka 2024/25 (firmy)</td><td>str. 19</td></tr><tr><td>Klasówka 2025/26 (gry i zagadki)</td><td>str. 21</td></tr><tr><td>Dane → INSERT</td><td>str. 23</td></tr></table>
+<p><b>Spis treści</b></p><table><tr><td>Na start (pierwsze 5 minut)</td><td>str. 1</td></tr><tr><td>Środowisko w labie: gdzie piszesz, jak uruchamiasz i testujesz</td><td>str. 1</td></tr><tr><td>Błędy i komunikaty</td><td>str. 4</td></tr><tr><td>Zły wynik: objaw → przyczyna → poprawka</td><td>str. 5</td></tr><tr><td>Składnia Oracle 21c na skróty</td><td>str. 7</td></tr><tr><td>Reguły: GROUP BY, HAVING, funkcje okna</td><td>str. 7</td></tr><tr><td>NULL-e: skąd się biorą i jak je obsłużyć</td><td>str. 9</td></tr><tr><td>Wzorce: złączenia i agregacja</td><td>str. 11</td></tr><tr><td>Podzapytania skorelowane: EXISTS, NOT EXISTS, licznik dla każdego wiersza</td><td>str. 13</td></tr><tr><td>Wzorce: funkcje okna</td><td>str. 14</td></tr><tr><td>Rekurencja: składnia i lista kontrolna</td><td>str. 15</td></tr><tr><td>Rekurencja: przykłady</td><td>str. 15</td></tr><tr><td>CONNECT BY (tylko Oracle)</td><td>str. 17</td></tr><tr><td>Z labów i mikroprojektów</td><td>str. 17</td></tr><tr><td>Lista kontrolna i triki</td><td>str. 18</td></tr><tr><td>Klasówka 2023/24 (rejsy)</td><td>str. 19</td></tr><tr><td>Klasówka 2024/25 (firmy)</td><td>str. 21</td></tr><tr><td>Klasówka 2025/26 (gry i zagadki)</td><td>str. 23</td></tr><tr><td>Dane → INSERT</td><td>str. 25</td></tr></table>
 <h2 id="start">Na start (pierwsze 5 minut)</h2>
 
 <ol>
@@ -237,6 +237,97 @@ exit</code></pre>
 <tr><td>Argmax w grupie (krócej)</td><td><code>MAX(nazwa) KEEP (DENSE_RANK FIRST ORDER BY ile DESC)</code>: wartość z wiersza o największym <code>ile</code> (przy remisie MAX z remisujących)</td></tr>
 <tr><td>Drzewa</td><td><code>START WITH … CONNECT BY PRIOR …</code> (zob. <a href="#">CONNECT BY</a>)</td></tr>
 <tr><td><b>Nie ma w 21c</b></td><td><code>LIMIT</code>, <code>SELECT</code> bez <code>FROM</code>, <code>DROP TABLE IF EXISTS</code>, <code>GROUP BY</code> po aliasie, kilka krotek w jednym <code>VALUES</code>, <code>BOOLEAN</code>, <code>FILTER (WHERE …)</code>, <code>::typ</code></td></tr>
+</table>
+
+<h2 id="reguly">Reguły: GROUP BY, HAVING, funkcje okna</h2>
+
+<div class="box">Wszystkie reguły „co wolno gdzie” wynikają z <b>kolejności wykonywania</b>: klauzula widzi tylko to, co zostało policzone wcześniej.</div>
+
+<h3 id="g-kolejnosc">Kolejność wykonywania</h3>
+<pre><code><span class="hn">1</span>. <span class="hk">FROM</span> / <span class="hk">JOIN</span>      <span class="hc">-- wiersze ze złączenia</span>
+<span class="hn">2</span>. <span class="hk">WHERE</span>            <span class="hc">-- odsiewa WIERSZE (agregatów jeszcze nie ma)</span>
+<span class="hn">3</span>. <span class="hk">GROUP</span> <span class="hk">BY</span>         <span class="hc">-- skleja wiersze w grupy: od teraz 1 grupa = 1 wiersz</span>
+<span class="hn">4</span>. <span class="hk">HAVING</span>           <span class="hc">-- odsiewa GRUPY (agregaty już są)</span>
+<span class="hn">5</span>. <span class="hk">SELECT</span>           <span class="hc">-- liczy kolumny wyniku; tu (i w ORDER BY) działają funkcje okna</span>
+<span class="hn">6</span>. <span class="hk">DISTINCT</span>
+<span class="hn">7</span>. <span class="hk">ORDER</span> <span class="hk">BY</span>         <span class="hc">-- widzi aliasy z SELECT</span>
+<span class="hn">8</span>. <span class="hk">FETCH</span> <span class="hk">FIRST</span></code></pre>
+
+<h3 id="g-groupby">GROUP BY: co wolno w SELECT / HAVING / ORDER BY</h3>
+<p>Po grupowaniu każda grupa to jeden wiersz, więc wolno użyć tylko tego, co ma <b>jedną wartość na grupę</b>:</p>
+<ol>
+<li>wyrażeń z <code>GROUP BY</code> (i funkcji od nich),</li>
+<li>agregatów (<code>COUNT</code>, <code>SUM</code>, <code>MAX</code>…) od <b>dowolnych</b> kolumn,</li>
+<li>stałych.</li>
+</ol>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> statek, <span class="hf">COUNT</span>(*) ile, <span class="hf">MAX</span>(koniec) ostatni   <span class="hc">-- statek w GROUP BY, reszta to agregaty</span>
+<span class="hk">FROM</span> rejs
+<span class="hk">GROUP</span> <span class="hk">BY</span> statek;</code></pre>
+<pre><code><span class="hk">SELECT</span> statek, skad, <span class="hf">COUNT</span>(*)          <span class="hc">-- ORA-00979: skad nie jest w GROUP BY</span>
+<span class="hk">FROM</span> rejs <span class="hk">GROUP</span> <span class="hk">BY</span> statek;             <span class="hc">-- (statek ma rejsy z różnych portów)</span></code></pre>
+<ul>
+<li><b>Oracle nie domyśla się zależności</b>: nawet przy grupowaniu po kluczu <code>s.nazwa</code> kolumna <code>s.ladownosc</code> w SELECT da błąd. Dopisz <code>GROUP BY s.nazwa, s.ladownosc</code> albo użyj <code>MAX(s.ladownosc)</code>.</li>
+<li><b>Agregat bez GROUP BY</b>: cała tabela to jedna grupa, więc w SELECT nie może być gołej kolumny (<code>ORA-00937</code>). Na pustej tabeli zwraca <b>jeden</b> wiersz (<code>COUNT = 0</code>, <code>MAX = NULL</code>).</li>
+<li><b>NULL-e</b> w kolumnie grupującej trafiają do jednej wspólnej grupy.</li>
+<li>Grupować można po wyrażeniu: <code>GROUP BY EXTRACT(YEAR FROM d)</code>; w SELECT musi wtedy stać to samo wyrażenie.</li>
+</ul>
+
+<h3 id="g-having">WHERE a HAVING</h3>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> statek, <span class="hf">COUNT</span>(*) ile
+<span class="hk">FROM</span> rejs
+<span class="hk">WHERE</span> skad &lt;&gt; <span class="hs">'Kronos'</span>         <span class="hc">-- wyrzuca pojedyncze rejsy (przed grupowaniem)</span>
+<span class="hk">GROUP</span> <span class="hk">BY</span> statek
+<span class="hk">HAVING</span> <span class="hf">COUNT</span>(*) &gt;= <span class="hn">2</span>;          <span class="hc">-- wyrzuca całe statki (po grupowaniu)</span></code></pre>
+<ul>
+<li><code>WHERE</code>: <b>bez</b> agregatów (ich jeszcze nie ma).</li>
+<li><code>HAVING</code>: agregaty i kolumny z GROUP BY.</li>
+<li>Warunek bez agregatu (np. na <code>statek</code>) zadziała w obu miejscach; w <code>WHERE</code> jest czytelniej i szybciej.</li>
+</ul>
+
+<h3 id="g-aliasy">Aliasy z SELECT</h3>
+<p>Alias (<code>COUNT(*) ile</code>) jest widoczny <b>tylko w ORDER BY</b>, bo SELECT liczy się dopiero w kroku 5. W <code>WHERE</code>, <code>GROUP BY</code> i <code>HAVING</code> Oracle 21c go nie zna: powtórz wyrażenie (<code>HAVING COUNT(*) &gt; 2</code>) albo opakuj w podzapytanie/CTE.</p>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> statek, <span class="hf">COUNT</span>(*) ile <span class="hk">FROM</span> rejs
+<span class="hk">GROUP</span> <span class="hk">BY</span> statek
+<span class="hk">HAVING</span> <span class="hf">COUNT</span>(*) &gt; <span class="hn">2</span>           <span class="hc">-- nie: HAVING ile &gt; 2</span>
+<span class="hk">ORDER</span> <span class="hk">BY</span> ile <span class="hk">DESC</span>;            <span class="hc">-- tu alias działa</span></code></pre>
+
+<h3 id="g-okna">Funkcje okna</h3>
+<p>Liczą się w kroku 5, <b>po</b> WHERE/GROUP BY/HAVING, na wierszach, które przeżyły. <b>Nie sklejają wierszy</b>: każdy wiersz zostaje i dostaje wartość policzoną po swoim „oknie”.</p>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> numer, statek,
+       <span class="hf">COUNT</span>(*)     <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> statek)                    ile_statku,   <span class="hc">-- cała grupa</span>
+       <span class="hf">ROW_NUMBER</span>() <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> statek <span class="hk">ORDER</span> <span class="hk">BY</span> poczatek)  ktory,        <span class="hc">-- numer w grupie</span>
+       <span class="hf">SUM</span>(koniec - poczatek) <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> statek <span class="hk">ORDER</span> <span class="hk">BY</span> poczatek) narastajaco
+<span class="hk">FROM</span> rejs;</code></pre>
+<ul>
+<li><code>PARTITION BY</code>: które wiersze tworzą okno (bez niego: cały wynik).</li>
+<li><code>ORDER BY</code> w OVER ustala kolejność i <b>zmienia zakres</b>: bez ORDER BY <code>SUM(…) OVER (…)</code> to suma całej partycji, z ORDER BY to suma „od początku do bieżącego wiersza”.</li>
+<li>Przy remisach w ORDER BY domyślny zakres (<code>RANGE</code>) bierze też remisujące wiersze. <code>ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code> liczy ściśle po kolei.</li>
+<li>Funkcji okna <b>nie ma w WHERE, GROUP BY, HAVING</b> (<code>ORA-30483</code>). Filtruj piętro wyżej:</li>
+</ul>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> * <span class="hk">FROM</span> (
+  <span class="hk">SELECT</span> r.*, <span class="hf">ROW_NUMBER</span>() <span class="hk">OVER</span> (<span class="hk">PARTITION</span> <span class="hk">BY</span> statek <span class="hk">ORDER</span> <span class="hk">BY</span> poczatek) rn
+  <span class="hk">FROM</span> rejs r)
+<span class="hk">WHERE</span> rn = <span class="hn">1</span>;                  <span class="hc">-- pierwszy rejs każdego statku</span></code></pre>
+
+<h3 id="g-razem">GROUP BY i funkcja okna razem</h3>
+<p>Okno działa na wierszach <b>po</b> grupowaniu, więc jego argumenty też podlegają regułom GROUP BY:</p>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> statek, <span class="hf">COUNT</span>(*) ile,
+       <span class="hf">SUM</span>(<span class="hf">COUNT</span>(*)) <span class="hk">OVER</span> ()                 wszystkie_rejsy,   <span class="hc">-- suma liczników grup</span>
+       <span class="hf">RANK</span>() <span class="hk">OVER</span> (<span class="hk">ORDER</span> <span class="hk">BY</span> <span class="hf">COUNT</span>(*) <span class="hk">DESC</span>)  miejsce
+<span class="hk">FROM</span> rejs
+<span class="hk">GROUP</span> <span class="hk">BY</span> statek;
+<span class="hc">-- SUM(koniec) OVER () byłoby błędem: koniec nie jest w GROUP BY</span></code></pre>
+<p>Bonus Oracle: przy <code>GROUP BY</code> agregaty można zagnieżdżać. Wynikiem jest <b>jeden</b> wiersz:</p>
+<pre data-t="rejsy"><code><span class="hk">SELECT</span> <span class="hf">MAX</span>(<span class="hf">COUNT</span>(*)) najwiecej_rejsow <span class="hk">FROM</span> rejs <span class="hk">GROUP</span> <span class="hk">BY</span> statek;</code></pre>
+
+<h3 id="g-sciaga">Ściąga: co wolno w której klauzuli</h3>
+<table>
+<tr><th>Klauzula</th><th>Co w niej wolno</th></tr>
+<tr><td><code>WHERE</code></td><td>kolumny tabel; <b>bez</b> agregatów, funkcji okna i aliasów z SELECT</td></tr>
+<tr><td><code>GROUP BY</code></td><td>kolumny / wyrażenia na kolumnach; bez aliasów i bez agregatów</td></tr>
+<tr><td><code>HAVING</code></td><td>agregaty + kolumny z GROUP BY; bez funkcji okna</td></tr>
+<tr><td><code>SELECT</code></td><td>przy GROUP BY albo agregacie: kolumny z GROUP BY + agregaty (+ okna od nich); w zwykłym zapytaniu: wszystko</td></tr>
+<tr><td><code>ORDER BY</code></td><td>to, co w SELECT, aliasy z SELECT; przy GROUP BY też agregaty, nawet niewypisane</td></tr>
 </table>
 
 <h2 id="nulle">NULL-e: skąd się biorą i jak je obsłużyć</h2>
