@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="style.css"></head>
 <body><div class="uklad"><main>
 <h1>SQL — ściąga na klasówkę</h1>
-<p><b>Spis treści</b></p><table><tr><td>Esencja</td><td>str. 1</td></tr><tr><td>Środowisko w labie: gdzie piszesz, jak uruchamiasz i testujesz</td><td>str. 3</td></tr><tr><td>Błędy i komunikaty</td><td>str. 6</td></tr><tr><td>Zły wynik: objaw → przyczyna → poprawka</td><td>str. 7</td></tr><tr><td>Składnia Oracle 21c na skróty</td><td>str. 9</td></tr><tr><td>Reguły: GROUP BY, HAVING, funkcje okna</td><td>str. 10</td></tr><tr><td>NULL-e: skąd się biorą i jak je obsłużyć</td><td>str. 12</td></tr><tr><td>Wzorce: złączenia i agregacja</td><td>str. 13</td></tr><tr><td>Podzapytania skorelowane: EXISTS, NOT EXISTS, licznik dla każdego wiersza</td><td>str. 15</td></tr><tr><td>Wzorce: funkcje okna</td><td>str. 17</td></tr><tr><td>Rekurencja: składnia i lista kontrolna</td><td>str. 18</td></tr><tr><td>Rekurencja: przykłady</td><td>str. 18</td></tr><tr><td>CONNECT BY (tylko Oracle)</td><td>str. 20</td></tr><tr><td>Klasówka 2023/24 (rejsy)</td><td>str. 20</td></tr><tr><td>Klasówka 2024/25 (firmy)</td><td>str. 22</td></tr><tr><td>Klasówka 2025/26 (gry i zagadki)</td><td>str. 24</td></tr><tr><td>Lista kontrolna i triki</td><td>str. 26</td></tr><tr><td>Z labów i mikroprojektów</td><td>str. 26</td></tr><tr><td>Dane → INSERT</td><td>str. 27</td></tr></table>
+<p><b>Spis treści</b></p><table><tr><td>Esencja</td><td>str. 1</td></tr><tr><td>Środowisko w labie: gdzie piszesz, jak uruchamiasz i testujesz</td><td>str. 3</td></tr><tr><td>Błędy i komunikaty</td><td>str. 7</td></tr><tr><td>Zły wynik: objaw → przyczyna → poprawka</td><td>str. 8</td></tr><tr><td>Składnia Oracle 21c na skróty</td><td>str. 10</td></tr><tr><td>Reguły: GROUP BY, HAVING, funkcje okna</td><td>str. 10</td></tr><tr><td>NULL-e: skąd się biorą i jak je obsłużyć</td><td>str. 12</td></tr><tr><td>Wzorce: złączenia i agregacja</td><td>str. 14</td></tr><tr><td>Podzapytania skorelowane: EXISTS, NOT EXISTS, licznik dla każdego wiersza</td><td>str. 16</td></tr><tr><td>Wzorce: funkcje okna</td><td>str. 17</td></tr><tr><td>Rekurencja: składnia i lista kontrolna</td><td>str. 18</td></tr><tr><td>Rekurencja: przykłady</td><td>str. 19</td></tr><tr><td>CONNECT BY (tylko Oracle)</td><td>str. 21</td></tr><tr><td>Klasówka 2023/24 (rejsy)</td><td>str. 21</td></tr><tr><td>Klasówka 2024/25 (firmy)</td><td>str. 23</td></tr><tr><td>Klasówka 2025/26 (gry i zagadki)</td><td>str. 25</td></tr><tr><td>Lista kontrolna i triki</td><td>str. 27</td></tr><tr><td>Z labów i mikroprojektów</td><td>str. 27</td></tr><tr><td>Dane → INSERT</td><td>str. 28</td></tr></table>
 <h2 id="esencja">Esencja</h2>
 
 <p class="mut">Najważniejsze na jednym ekranie. Każdy kafel ma link „szczegóły →” do pełnej strony. Pole szukania na górze (skrót <code>/</code>) przeszukuje wszystko.</p>
@@ -204,6 +204,31 @@ exit</code></pre>
 <li>Do <code>COMMIT</code> zmiany widzi tylko Twoja sesja, a <code>ROLLBACK</code> je cofa. Uwaga: <code>exit</code> i każde <code>CREATE</code>/<code>DROP</code> robią COMMIT automatycznie.</li>
 <li>Przypadki warte sprawdzenia: pusta tabela (<code>DELETE FROM t;</code> … <code>ROLLBACK;</code>), NULL w kolumnie bez <code>NOT NULL</code>, remis, element bez dopasowań (zero), duplikaty.</li>
 <li>Kiedy coś się popsuło na dobre: <code>@czysc</code>, potem <code>@dane</code>.</li>
+<li>Całkiem inne dane: osobny plik, zob. <a href="#">własny zestaw danych</a>.</li>
+</ul>
+
+<h3 id="lab-moje">Własny zestaw danych (osobny plik)</h3>
+<p>Gdy chcesz całkiem innych danych, a nie kilku dodatkowych wierszy. Plik musi mieć rozszerzenie <code>.sql</code> (<code>@moje</code> samo dopisuje <code>.sql</code>). Najprościej: skopiuj <code>dane.sql</code> jako <code>moje.sql</code> i zmień tylko INSERT-y. Tabele i kolumny zostają jak w treści, więc <code>zadN.sql</code> działają bez zmian.</p>
+<pre><code>cp ~/klasowka/dane.sql ~/klasowka/moje.sql</code></pre>
+<p>Przykładowy <code>moje.sql</code>:</p>
+<pre><code><span class="hk">CREATE</span> <span class="hk">TABLE</span> statek (nazwa <span class="hk">VARCHAR2</span>(<span class="hn">24</span>) <span class="hk">PRIMARY</span> <span class="hk">KEY</span>, ladownosc <span class="hk">NUMBER</span> <span class="hk">NOT</span> <span class="hk">NULL</span>);
+<span class="hk">CREATE</span> <span class="hk">TABLE</span> rejs (numer <span class="hk">NUMBER</span> <span class="hk">PRIMARY</span> <span class="hk">KEY</span>, statek <span class="hk">VARCHAR2</span>(<span class="hn">24</span>) <span class="hk">NOT</span> <span class="hk">NULL</span> <span class="hk">REFERENCES</span> statek,
+                   poczatek <span class="hk">NUMBER</span>, koniec <span class="hk">NUMBER</span>);
+<span class="hk">INSERT</span> <span class="hk">INTO</span> statek <span class="hk">VALUES</span> (<span class="hs">'A'</span>, <span class="hn">10</span>);
+<span class="hk">INSERT</span> <span class="hk">INTO</span> statek <span class="hk">VALUES</span> (<span class="hs">'B'</span>, <span class="hn">20</span>);
+<span class="hk">INSERT</span> <span class="hk">INTO</span> rejs <span class="hk">VALUES</span> (<span class="hn">1</span>, <span class="hs">'A'</span>, <span class="hn">0</span>, <span class="hn">5</span>);
+<span class="hk">COMMIT</span>;</code></pre>
+<p>W sqlplus:</p>
+<table>
+<tr><td><code>@czysc</code></td><td>usuń wszystkie tabele z konta</td></tr>
+<tr><td><code>@moje</code></td><td>załaduj swoje dane</td></tr>
+<tr><td><code>@zad1</code></td><td>uruchom rozwiązanie na swoich danych</td></tr>
+<tr><td><code>@czysc</code>, potem <code>@dane</code></td><td>powrót do danych z treści</td></tr>
+</table>
+<ul>
+<li>Masz dane jako tabelkę tekstową? INSERT-y wygeneruje <a href="#">Dane → INSERT</a>.</li>
+<li>W pliku też: <code>;</code> jako ostatni znak linii, jeden INSERT na wiersz (21c nie przyjmuje kilku krotek w jednym <code>VALUES</code>), napisy w <code>'apostrofach'</code>, daty <code>DATE '2025-01-31'</code>.</li>
+<li>Kolejność: najpierw tabele, do których inne mają <code>REFERENCES</code> (np. <code>statek</code> przed <code>rejs</code>), i tak samo INSERT-y.</li>
 </ul>
 
 <h3 id="drop">Przeładowanie danych i DROP TABLE</h3>
