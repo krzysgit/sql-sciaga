@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Przygotowanie środowiska na klasówkę z SQL (Oracle, sqlplus) na komputerze w labie.
 #
-#   bash lab.sh "Imię Nazwisko" 123456 [liczba_zadań]      (domyślnie 5 zadań, grupa 8)
+#   bash lab.sh "Imię Nazwisko" 123456 [liczba_zadań]      (domyślnie 6 zadań, grupa 8)
 #
 # Tworzy ~/klasowka z plikami:
 #   zad1.sql … zadN.sql   szablony z nagłówkiem (istniejących NIE nadpisuje)
@@ -12,7 +12,7 @@
 set -euo pipefail
 IMIE=${1:-"Imię Nazwisko"}
 INDEKS=${2:-"nr indeksu"}
-N=${3:-5}
+N=${3:-6}
 GRUPA=8
 K=~/klasowka
 mkdir -p "$K"
