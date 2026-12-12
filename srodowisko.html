@@ -43,15 +43,21 @@ bash lab.sh "Imię Nazwisko" <span class="hn">123456</span> <span class="hn">5</
 <span class="hk">ALTER</span> <span class="hk">SESSION</span> <span class="hk">SET</span> NLS_DATE_FORMAT = <span class="hs">'YYYY-MM-DD'</span>;</code></pre>
 <p>Zapisz jako <code>~/klasowka/start.sql</code>. Potem <code>cd ~/klasowka</code>, <code>rlwrap -ir sqlplus</code> (albo samo <code>sqlplus</code>) i w środku <code>@start</code>.</p></details>
 
-<h3 id="vscode">VS Code: kolorowanie składni</h3>
-<p><code>lab.sh</code> robi to sam, jeśli jest polecenie <code>code</code>: instaluje rozszerzenie <b>Oracle PL/SQL</b> (<code>xyz.plsql-language</code>) i zapisuje <code>~/klasowka/.vscode/settings.json</code> (pliki <code>.sql</code> jako PL/SQL, autozapis). Ręcznie, np. na wyczyszczonym koncie:</p>
-<pre><code>code <span class="hc">--install-extension xyz.plsql-language</span>
-code ~/klasowka</code></pre>
+<h3 id="vscode">VS Code: kolorowanie składni (osobny skrypt)</h3>
+<p>Osobno od <code>lab.sh</code>, uruchom tylko, jeśli chcesz:</p>
+<pre><code>wget https://krzysgit.github.io/sql-sciaga/vscode.sh
+bash vscode.sh</code></pre>
 <ul>
-<li>Bez rozszerzenia VS Code też koloruje <code>.sql</code> (wbudowany „SQL”), tylko słabiej zna słowa Oracle. Język pliku zmienisz w prawym dolnym rogu (np. „SQL” → „PL/SQL”).</li>
-<li>Terminal w VS Code: <b>Ctrl+`</b>, tam <code>./ora</code>, a potem <code>@zad1</code> po każdym zapisie (Ctrl+S). Edytor i sqlplus masz w jednym oknie.</li>
-<li>Gdy rozszerzenie się nie instaluje (brak sieci): Ctrl+Shift+X, wpisz „Oracle PL/SQL”, Install.</li>
+<li>Instaluje rozszerzenie <b>Oracle PL/SQL</b> (<code>xyz.plsql-language</code>), jeśli go nie ma.</li>
+<li>W Preferences (User <code>settings.json</code>) dopisuje <code>"files.associations": { "*.sql": "plsql" }</code>, żeby pliki <code>.sql</code> łapały się jako PL/SQL (także gdy inne rozszerzenie SQL też chce <code>.sql</code>). Pozostałe ustawienia zostają, kopia w <code>settings.json.bak</code> (komentarze z pliku znikają, są w kopii).</li>
+<li>Potem w otwartym VS Code: Ctrl+Shift+P → <i>Developer: Reload Window</i>. W prawym dolnym rogu przy <code>zad1.sql</code> ma być „PL/SQL”.</li>
 </ul>
+<details><summary>Ręcznie, bez skryptu</summary>
+<pre><code>code <span class="hc">--install-extension xyz.plsql-language</span></code></pre>
+<p>Ctrl+Shift+P → <i>Preferences: Open User Settings (JSON)</i> i dopisz wewnątrz <code>{ }</code>:</p>
+<pre><code>"files.associations": { "*.sql": "plsql" }</code></pre>
+<p>Bez rozszerzenia VS Code i tak koloruje <code>.sql</code> wbudowanym „SQL”. Język pliku zmienisz klikając w prawym dolnym rogu.</p></details>
+<p>Terminal w VS Code: <b>Ctrl+`</b>, tam <code>cd ~/klasowka</code>, <code>./ora</code>, potem <code>@zad1</code> po każdym Ctrl+S.</p>
 
 <h3 id="sqlplus">Cykl pracy</h3>
 <pre><code>cd ~/klasowka
@@ -140,7 +146,7 @@ exit</code></pre>
 
 
 <div class="nawig"><a href="index.html"><small>← poprzednia</small>Esencja</a><a href="bledy.html" style="text-align:right"><small>następna →</small>Komunikaty błędów</a></div>
-</main><aside class="spis"><b>Na tej stronie</b><a href="#lab-przygotowanie">Przygotowanie (raz, na początku)</a><a href="#vscode">VS Code: kolorowanie składni</a><a href="#sqlplus">Cykl pracy</a><a href="#lab-testy">Testowanie na własnych przypadkach</a><a href="#drop">Przeładowanie danych i DROP TABLE</a><a href="#lab-oddawanie">Oddawanie</a><a href="#lab-problemy">Gdy coś nie działa</a><a href="#sqlite">Bez Oracle: SQLite (awaryjnie)</a></aside></div>
+</main><aside class="spis"><b>Na tej stronie</b><a href="#lab-przygotowanie">Przygotowanie (raz, na początku)</a><a href="#vscode">VS Code: kolorowanie składni (osobny skrypt)</a><a href="#sqlplus">Cykl pracy</a><a href="#lab-testy">Testowanie na własnych przypadkach</a><a href="#drop">Przeładowanie danych i DROP TABLE</a><a href="#lab-oddawanie">Oddawanie</a><a href="#lab-problemy">Gdy coś nie działa</a><a href="#sqlite">Bez Oracle: SQLite (awaryjnie)</a></aside></div>
 <script src="szukaj.js"></script>
 <script src="wspolne.js"></script>
 </body>
